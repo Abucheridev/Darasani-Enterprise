@@ -5,19 +5,12 @@ import { getDb } from "@/lib/db/client";
 export const dynamic = "force-dynamic";
 
 const requiredTables = [
-  "schools",
-  "users",
-  "school_memberships",
-  "academic_years",
-  "terms",
-  "school_grade_levels",
-  "classes",
+  "schools", "users", "school_memberships", "academic_years", "terms",
+  "school_grade_levels", "classes", "auth_sessions", "auth_accounts", "auth_verifications",
 ] as const;
 
 function safeDiagnosticMessage(error: unknown): string {
-  const message =
-    error instanceof Error ? error.message : "Unknown database error";
-
+  const message = error instanceof Error ? error.message : "Unknown database error";
   return message
     .replace(/postgres(?:ql)?:\/\/[^\s@]+@/gi, "postgres://[REDACTED]@")
     .replace(/(password\s*[=:]\s*)[^\s,;]+/gi, "$1[REDACTED]")
@@ -34,15 +27,14 @@ export async function GET() {
         to_regclass('public.academic_years') as academic_years,
         to_regclass('public.terms') as terms,
         to_regclass('public.school_grade_levels') as school_grade_levels,
-        to_regclass('public.classes') as classes
+        to_regclass('public.classes') as classes,
+        to_regclass('public.auth_sessions') as auth_sessions,
+        to_regclass('public.auth_accounts') as auth_accounts,
+        to_regclass('public.auth_verifications') as auth_verifications
     `);
-
     const row = result[0] as Record<string, string | null> | undefined;
-    const tables = Object.fromEntries(
-      requiredTables.map((table) => [table, Boolean(row?.[table])]),
-    );
+    const tables = Object.fromEntries(requiredTables.map((table) => [table, Boolean(row?.[table])]));
     const missingTables = requiredTables.filter((table) => !tables[table]);
-
     return NextResponse.json({
       status: missingTables.length === 0 ? "ok" : "degraded",
       application: "online",
@@ -53,20 +45,13 @@ export async function GET() {
     }, { status: missingTables.length === 0 ? 200 : 503 });
   } catch (error) {
     const diagnostic = error as { name?: string; code?: string };
-    console.error("[health] Database connectivity check failed", {
+    console.error("[health] Database check failed", {
       name: diagnostic?.name ?? "UnknownError",
       code: diagnostic?.code ?? "NO_ERROR_CODE",
       message: safeDiagnosticMessage(error),
     });
-
-    return NextResponse.json(
-      {
-        status: "degraded",
-        application: "online",
-        database: "unavailable",
-        schema: "unknown",
-      },
-      { status: 503 },
-    );
+    return NextResponse.json({
+      status: "degraded", application: "online", database: "unavailable", schema: "unknown",
+    }, { status: 503 });
   }
 }
