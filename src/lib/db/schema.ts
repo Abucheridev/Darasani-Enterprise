@@ -7,6 +7,7 @@ import {
   pgEnum,
   pgTable,
   timestamp,
+  text,
   uniqueIndex,
   uuid,
   varchar,
@@ -64,9 +65,11 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    email: varchar("email", { length: 320 }),
+    email: varchar("email", { length: 320 }).notNull(),
+    emailVerified: boolean("email_verified").notNull().default(false),
     phone: varchar("phone", { length: 32 }),
     fullName: varchar("full_name", { length: 160 }).notNull(),
+    imageUrl: text("image_url"),
     status: userStatusEnum("status").notNull().default("active"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -174,3 +177,42 @@ export const classes = pgTable(
     ),
   ],
 );
+
+export const authSessions = pgTable("auth_sessions", {
+  id: uuid("id").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  token: varchar("token", { length: 255 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  ipAddress: varchar("ip_address", { length: 64 }),
+  userAgent: text("user_agent"),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+}, (table) => [
+  uniqueIndex("auth_sessions_token_uidx").on(table.token),
+  index("auth_sessions_user_id_idx").on(table.userId),
+]);
+
+export const authAccounts = pgTable("auth_accounts", {
+  id: uuid("id").primaryKey(),
+  accountId: varchar("account_id", { length: 255 }).notNull(),
+  providerId: varchar("provider_id", { length: 100 }).notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("auth_accounts_user_id_idx").on(table.userId)]);
+
+export const authVerifications = pgTable("auth_verifications", {
+  id: uuid("id").primaryKey(),
+  identifier: varchar("identifier", { length: 255 }).notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("auth_verifications_identifier_idx").on(table.identifier)]);
