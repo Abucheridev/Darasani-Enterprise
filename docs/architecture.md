@@ -13,7 +13,7 @@ Darasani Enterprise will be a multi-tenant web application. Each school is a ten
 | Database access | Drizzle ORM | Typed schema and versioned SQL migrations |
 | Styling | Tailwind CSS | Consistent responsive interface |
 | Source control | GitHub | Version history and reviewable changes |
-| Hosting | Vercel, pending project setup | Natural deployment fit for Next.js |
+| Hosting | Netlify | User-selected deployment platform; validate the Next.js adapter and build settings during scaffold setup |
 
 These are initial implementation decisions and can be revisited if a verified constraint requires it.
 
