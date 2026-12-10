@@ -193,7 +193,7 @@ export const authSessions = pgTable("auth_sessions", {
 ]);
 
 export const authAccounts = pgTable("auth_accounts", {
-  id: uuid("id").primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   accountId: varchar("account_id", { length: 255 }).notNull(),
   providerId: varchar("provider_id", { length: 100 }).notNull(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -209,7 +209,7 @@ export const authAccounts = pgTable("auth_accounts", {
 }, (table) => [index("auth_accounts_user_id_idx").on(table.userId)]);
 
 export const authVerifications = pgTable("auth_verifications", {
-  id: uuid("id").primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   identifier: varchar("identifier", { length: 255 }).notNull(),
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
