@@ -24,7 +24,7 @@ The initial implementation will use:
 - PostgreSQL hosted on Neon
 - Drizzle ORM for typed database access and migrations
 - Tailwind CSS for the interface
-- GitHub for source control and Vercel for deployment (subject to deployment verification)
+- GitHub for source control and Netlify for deployment
 
 Exact package versions and authentication implementation will be pinned and documented during setup.
 
