@@ -4,6 +4,16 @@ import { getDb } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
+const requiredTables = [
+  "schools",
+  "users",
+  "school_memberships",
+  "academic_years",
+  "terms",
+  "school_grade_levels",
+  "classes",
+] as const;
+
 function safeDiagnosticMessage(error: unknown): string {
   const message =
     error instanceof Error ? error.message : "Unknown database error";
@@ -16,15 +26,32 @@ function safeDiagnosticMessage(error: unknown): string {
 
 export async function GET() {
   try {
-    await getDb().execute(sql`select 1`);
+    const result = await getDb().execute(sql`
+      select
+        to_regclass('public.schools') as schools,
+        to_regclass('public.users') as users,
+        to_regclass('public.school_memberships') as school_memberships,
+        to_regclass('public.academic_years') as academic_years,
+        to_regclass('public.terms') as terms,
+        to_regclass('public.school_grade_levels') as school_grade_levels,
+        to_regclass('public.classes') as classes
+    `);
+
+    const row = result[0] as Record<string, string | null> | undefined;
+    const tables = Object.fromEntries(
+      requiredTables.map((table) => [table, Boolean(row?.[table])]),
+    );
+    const missingTables = requiredTables.filter((table) => !tables[table]);
 
     return NextResponse.json({
-      status: "ok",
+      status: missingTables.length === 0 ? "ok" : "degraded",
       application: "online",
       database: "connected",
-    });
+      schema: missingTables.length === 0 ? "ready" : "incomplete",
+      tables,
+      ...(missingTables.length > 0 ? { missingTables } : {}),
+    }, { status: missingTables.length === 0 ? 200 : 503 });
   } catch (error) {
-    // Log only a redacted diagnostic message and non-sensitive error fields.
     const diagnostic = error as { name?: string; code?: string };
     console.error("[health] Database connectivity check failed", {
       name: diagnostic?.name ?? "UnknownError",
@@ -37,6 +64,7 @@ export async function GET() {
         status: "degraded",
         application: "online",
         database: "unavailable",
+        schema: "unknown",
       },
       { status: 503 },
     );
