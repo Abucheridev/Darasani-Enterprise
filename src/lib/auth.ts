@@ -20,10 +20,10 @@ export const auth = betterAuth({
     provider: "pg",
     schema: {
       ...dbSchema,
-      users,
-      auth_sessions: authSessions,
-      auth_accounts: authAccounts,
-      auth_verifications: authVerifications,
+      user: users,
+      session: authSessions,
+      account: authAccounts,
+      verification: authVerifications,
     },
   }),
   emailAndPassword: {
@@ -33,17 +33,13 @@ export const auth = betterAuth({
     autoSignIn: true,
   },
   user: {
-    modelName: "users",
     fields: { name: "fullName", image: "imageUrl" },
   },
   session: {
-    modelName: "auth_sessions",
     expiresIn: 60 * 60 * 24 * 14,
     updateAge: 60 * 60 * 24,
     cookieCache: { enabled: true, maxAge: 60 * 5 },
   },
-  account: { modelName: "auth_accounts" },
-  verification: { modelName: "auth_verifications" },
   advanced: {
     database: { generateId: "uuid" },
     useSecureCookies: process.env.NODE_ENV === "production",
