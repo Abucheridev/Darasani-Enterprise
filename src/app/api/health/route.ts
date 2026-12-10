@@ -13,7 +13,14 @@ export async function GET() {
       application: "online",
       database: "connected",
     });
-  } catch {
+  } catch (error) {
+    // Log only non-sensitive diagnostic fields. Never log connection strings.
+    const diagnostic = error as { name?: string; code?: string };
+    console.error("[health] Database connectivity check failed", {
+      name: diagnostic?.name ?? "UnknownError",
+      code: diagnostic?.code ?? "NO_ERROR_CODE",
+    });
+
     return NextResponse.json(
       {
         status: "degraded",
