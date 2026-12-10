@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { getDb } from "@/lib/db/client";
+import * as dbSchema from "@/lib/db/schema";
 import { authAccounts, authSessions, authVerifications, users } from "@/lib/db/schema";
 
 const appUrl = process.env.BETTER_AUTH_URL || "https://darasani-enterprise.onrender.com";
@@ -18,10 +19,11 @@ export const auth = betterAuth({
   database: drizzleAdapter(getDb(), {
     provider: "pg",
     schema: {
-      user: users,
-      session: authSessions,
-      account: authAccounts,
-      verification: authVerifications,
+      ...dbSchema,
+      users,
+      auth_sessions: authSessions,
+      auth_accounts: authAccounts,
+      auth_verifications: authVerifications,
     },
   }),
   emailAndPassword: {
