@@ -179,7 +179,7 @@ export const classes = pgTable(
 );
 
 export const authSessions = pgTable("auth_sessions", {
-  id: uuid("id").primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   token: varchar("token", { length: 255 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
