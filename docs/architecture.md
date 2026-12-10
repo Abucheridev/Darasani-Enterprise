@@ -40,8 +40,8 @@ These are initial implementation decisions and can be revisited if a verified co
 
 ## Database connection policy
 
-- DATABASE_URL: pooled connection for normal application runtime.
-- DATABASE_URL_UNPOOLED: direct connection for migrations and tasks that require a direct database connection.
+- DATABASE_URL: direct (unpooled) connection for migrations and tasks that require a direct database connection.
+- DATABASE_URL_POOLED: pooled connection for normal application runtime.
 - Connection values belong only in local environment files or hosting-provider secret settings.
 - Environment files containing secrets must never be committed.
 
