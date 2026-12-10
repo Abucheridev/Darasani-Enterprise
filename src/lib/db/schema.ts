@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -10,6 +11,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const schoolTypeEnum = pgEnum("school_type", [
   "public",
@@ -142,6 +144,7 @@ export const schoolGradeLevels = pgTable(
   },
   (table) => [
     uniqueIndex("school_grade_levels_school_grade_uidx").on(table.schoolId, table.grade),
+    check("school_grade_levels_grade_range_chk", sql`${table.grade} between 4 and 12`),
   ],
 );
 
