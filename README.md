@@ -41,7 +41,7 @@ Exact package versions and authentication implementation will be pinned and docu
 
 - [x] Dedicated GitHub repository confirmed
 - [x] Initial project foundation documented
-- [ ] Application scaffold
+- [x] Application scaffold (initial dashboard and Netlify build configuration)
 - [ ] Neon database configuration
 - [ ] Authentication and authorization
 - [ ] School and academic modules
