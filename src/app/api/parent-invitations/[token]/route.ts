@@ -34,11 +34,11 @@ export async function POST(request: Request, { params }: Params) {
   try {
     await db.transaction(async (tx) => {
       const [invite] = await tx.select({
-        id: parentInvitations.id, schoolId: parentInvitations.schoolId, guardianId: parentInvitations.guardianId, email: parentInvitations.email,
+        id: parentInvitations.id, schoolId: parentInvitations.schoolId, guardianId: parentInvitations.guardianId, email: parentInvitations.email, guardianUserId: guardians.userId,
       }).from(parentInvitations).where(and(
         eq(parentInvitations.tokenHash, tokenHash), isNull(parentInvitations.acceptedAt), gt(parentInvitations.expiresAt, new Date()),
       )).limit(1);
-      if (!invite || invite.email.toLowerCase() !== session.user.email.toLowerCase()) throw new Error("INVITATION_INVALID");
+      if (!invite || invite.email.toLowerCase() !== session.user.email.toLowerCase() || (invite.guardianUserId && invite.guardianUserId !== session.user.id)) throw new Error("INVITATION_INVALID");
       const [guardian] = await tx.update(guardians).set({ userId: session.user.id }).where(and(
         eq(guardians.id, invite.guardianId), eq(guardians.schoolId, invite.schoolId),
       )).returning({ id: guardians.id });
