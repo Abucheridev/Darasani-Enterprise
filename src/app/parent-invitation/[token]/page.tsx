@@ -17,6 +17,7 @@ export default function ParentInvitationPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [existingSession, setExistingSession] = useState(false);
+  const [mode, setMode] = useState<"signup" | "signin">("signup");
 
   useEffect(() => {
     fetch("/api/parent-invitations/" + encodeURIComponent(token)).then(async (r) => {
@@ -24,16 +25,16 @@ export default function ParentInvitationPage() {
       if (!r.ok) throw new Error(data.error || "Invitation unavailable.");
       setInvite(data);
     }).catch((e) => setError(e instanceof Error ? e.message : "Invitation unavailable."));
-    authClient.getSession().then(({ data }) => setExistingSession(Boolean(data?.user)));
+    authClient.getSession().then(({ data }) => { const active = Boolean(data?.user); setExistingSession(active); if (active) setMode("signin"); });
   }, [token]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
     if (password.length < 10) { setError("Use a password with at least 10 characters."); return; }
-    if (!existingSession && password !== confirm) { setError("The passwords do not match."); return; }
+    if (mode === "signup" && password !== confirm) { setError("The passwords do not match."); return; }
     setBusy(true);
     try {
-      if (!existingSession) {
+      if (mode === "signup") {
         const result = await authClient.signUp.email({
           name: invite?.guardianName || "Parent / Guardian", email: invite!.email,
           password, callbackURL: "/parent-invitation/" + token,
@@ -51,5 +52,5 @@ export default function ParentInvitationPage() {
     finally { setBusy(false); }
   }
 
-  return <main className="auth-page"><div className="auth-layout"><header className="auth-topbar"><Link className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></Link><Link className="auth-home-link" href="/">Back to website</Link></header><section className="auth-form-panel" style={{ maxWidth: 520, margin: "48px auto" }}><div className="auth-form-heading"><h1>Activate parent access</h1><p>Set up secure access to your child's school information.</p></div>{invite ? <><p><strong>{invite.guardianName}</strong><br />{invite.schoolName}<br />{invite.email}</p><form className="auth-form" onSubmit={submit}><label>{existingSession ? "Confirm your password" : "Create a password"}<input type="password" minLength={10} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 10 characters" /></label>{!existingSession && <label>Confirm password<input type="password" minLength={10} maxLength={128} required value={confirm} onChange={e => setConfirm(e.target.value)} /></label>}{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button" disabled={busy}>{busy ? "Activating…" : "Activate parent account"}</button></form></> : <p className="form-error" role="alert">{error || "Checking invitation…"}</p>}</section></div></main>;
+  return <main className="auth-page"><div className="auth-layout"><header className="auth-topbar"><Link className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></Link><Link className="auth-home-link" href="/">Back to website</Link></header><section className="auth-form-panel" style={{ maxWidth: 520, margin: "48px auto" }}><div className="auth-form-heading"><h1>Activate parent access</h1><p>Set up secure access to your child's school information.</p></div>{invite ? <><p><strong>{invite.guardianName}</strong><br />{invite.schoolName}<br />{invite.email}</p><form className="auth-form" onSubmit={submit}><label>{mode === "signin" ? "Your account password" : "Create a password"}<input type="password" minLength={10} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 10 characters" /></label>{mode === "signup" && <label>Confirm password<input type="password" minLength={10} maxLength={128} required value={confirm} onChange={e => setConfirm(e.target.value)} /></label>}{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button" disabled={busy}>{busy ? "Activating…" : mode === "signin" ? "Sign in & activate access" : "Create account & activate access"}</button><p className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to Darasani?"}<button type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(""); }}>{mode === "signup" ? "Sign in" : "Create account"}</button></p></form></> : <p className="form-error" role="alert">{error || "Checking invitation…"}</p>}</section></div></main>;
 }
