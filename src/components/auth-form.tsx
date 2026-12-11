@@ -15,13 +15,6 @@ import { authClient } from "@/lib/auth-client";
 
 const roles = [
   {
-    id: "agent",
-    title: "Agent",
-    description: "Coordinate and support multiple schools",
-    access: "Platform-managed",
-    Icon: Building2,
-  },
-  {
     id: "school_admin",
     title: "School Admin",
     description: "Register and manage your school",
@@ -34,13 +27,6 @@ const roles = [
     description: "Manage classes, learners and assessments",
     access: "School-managed account",
     Icon: BookOpenCheck,
-  },
-  {
-    id: "non_teaching_staff",
-    title: "Non-Teaching Staff",
-    description: "Support day-to-day school operations",
-    access: "School invitation",
-    Icon: BriefcaseBusiness,
   },
   {
     id: "student",
@@ -151,7 +137,7 @@ export default function AuthForm() {
                 <h2 id="role-heading">Select your role</h2>
                 <p>Select the role that best describes how you use Darasani.</p>
               </div>
-              <span className="auth-role-count">06 roles</span>
+              <span className="auth-role-count">04 roles</span>
             </div>
 
             <div className="auth-role-grid">
