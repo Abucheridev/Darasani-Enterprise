@@ -63,7 +63,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
       }
       throw new Error("Could not reach the server. Check your connection and try again.");
     }
-    let data: { error?: string; student?: Student; staff?: Staff };
+    let data: { error?: string; student: Student; staff: Staff };
     try { data = await response.json(); }
     catch { throw new Error("The server returned an unexpected response. Please try again."); }
     if (!response.ok) throw new Error(data.error || "The record could not be saved.");
