@@ -333,3 +333,22 @@ export const staffProfiles = pgTable(
     index("staff_profiles_user_idx").on(table.userId),
   ],
 );
+
+
+export const parentInvitations = pgTable(
+  "parent_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    guardianId: uuid("guardian_id").notNull().references(() => guardians.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 320 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("parent_invitations_token_hash_uidx").on(table.tokenHash),
+    index("parent_invitations_school_guardian_idx").on(table.schoolId, table.guardianId),
+  ],
+);
