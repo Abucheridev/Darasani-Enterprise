@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { academicYears, classes, guardians, parentInvitations, schoolGradeLevels, schoolMemberships, schools, studentGuardians, students } from "@/lib/db/schema";
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
     if (!email) return NextResponse.json({ guardian: result, invitationUrl: null }, { status: 201 });
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
+    await db.update(parentInvitations).set({ acceptedAt: new Date() }).where(and(eq(parentInvitations.guardianId, result.id), isNull(parentInvitations.acceptedAt)));
     await db.insert(parentInvitations).values({
       schoolId: context.schoolId, guardianId: result.id, email, tokenHash,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
