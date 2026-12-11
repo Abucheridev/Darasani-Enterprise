@@ -44,9 +44,10 @@ export default function Home() {
             <span><strong>Darasani</strong><small>ENTERPRISE</small></span>
           </Link>
           <nav className="home-nav-links" aria-label="Main navigation">
-            <a href="#platform">Platform</a>
+            <a href="#platform">Features</a>
+            <a href="#about">About</a>
             <a href="#who-its-for">Who it’s for</a>
-            <a href="#curriculum">CBE in Kenya</a>
+            <a href="#contact">Contact</a>
           </nav>
           <div className="home-nav-actions">
             <Link className="home-login" href="/sign-in">Sign in</Link>
@@ -170,6 +171,64 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="home-section home-about" id="about">
+        <div className="home-container">
+          <div className="home-about-intro">
+            <div>
+              <div className="home-kicker">ABOUT DARASANI</div>
+              <h2>Technology that gives schools more room to <em>focus on learning.</em></h2>
+            </div>
+            <p>Darasani Enterprise is being built to simplify the work of running a school and strengthen the connection between the people who make learning possible. We bring school administration, teaching, learning and family engagement into one organised digital environment, shaped around the Kenyan education context.</p>
+          </div>
+          <div className="home-story-grid">
+            <article className="home-story-card home-story-main">
+              <span className="home-story-label">OUR STORY</span>
+              <h3>A more connected way to run a school</h3>
+              <p>School teams manage many responsibilities every day: learner records, academic planning, attendance, communication, resources and student support. Darasani's purpose is to help bring these activities together, reduce fragmented processes and make useful information easier to access.</p>
+              <p>Our work is grounded in the needs of schools in Kenya, with support for the education journey from Upper Primary through Junior and Senior School.</p>
+            </article>
+            <article className="home-story-card">
+              <span className="home-story-label">OUR MISSION</span>
+              <h3>Empower the school community</h3>
+              <p>Equip schools with practical, secure and accessible digital tools that improve organisation, support teaching and learning, and strengthen collaboration between administrators, teachers, learners and families.</p>
+            </article>
+            <article className="home-story-card">
+              <span className="home-story-label">OUR VISION</span>
+              <h3>Better connected schools across Africa</h3>
+              <p>Contribute to an education environment where every school can use technology to work more effectively and keep learner progress at the centre of its decisions.</p>
+            </article>
+          </div>
+          <div className="home-values">
+            <div className="home-kicker">OUR CORE VALUES</div>
+            <div className="home-values-grid">
+              <div><strong>Innovation</strong><p>Improve continuously and thoughtfully.</p></div>
+              <div><strong>Collaboration</strong><p>Connect the people who support learners.</p></div>
+              <div><strong>Simplicity</strong><p>Make everyday school tasks easier to manage.</p></div>
+              <div><strong>Integrity</strong><p>Handle school information responsibly.</p></div>
+              <div><strong>Impact</strong><p>Keep better learning experiences in focus.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-why">
+        <div className="home-container">
+          <div className="home-section-heading home-section-heading-center">
+            <div className="home-kicker">WHY DARASANI</div>
+            <h2>Built around the realities of <em>school life.</em></h2>
+            <p>A practical platform should support the whole school community without making everyday work more complicated.</p>
+          </div>
+          <div className="home-why-grid">
+            <article><span>01</span><h3>Kenyan education context</h3><p>Academic structures designed with the local school environment and CBE journey in mind.</p></article>
+            <article><span>02</span><h3>One connected workspace</h3><p>Bring people, academic activities, communication and school resources into a coordinated environment.</p></article>
+            <article><span>03</span><h3>Access across devices</h3><p>A responsive experience for school teams and families using computers, tablets and smartphones.</p></article>
+            <article><span>04</span><h3>Designed to grow</h3><p>Configurable school structures that can support different school sizes and education stages.</p></article>
+            <article><span>05</span><h3>Responsible data access</h3><p>Role-based permissions and school-level separation are foundational design requirements.</p></article>
+            <article><span>06</span><h3>Support for the community</h3><p>Tools intended to strengthen collaboration among administrators, teachers, learners and guardians.</p></article>
+          </div>
+        </div>
+      </section>
+
       <section className="home-assurance">
         <div className="home-container home-assurance-inner">
           <div><div className="home-kicker">BUILT WITH RESPONSIBILITY</div><h2>School information deserves <em>care.</em></h2><p>Darasani is being developed with school-level data separation, role-based access and secure cloud infrastructure as core design requirements.</p></div>
@@ -177,6 +236,21 @@ export default function Home() {
             <div><LockKeyhole size={20}/><span><strong>Role-based access</strong><small>Access follows each person's school role.</small></span></div>
             <div><ShieldCheck size={20}/><span><strong>School data separation</strong><small>Each school's records stay within its workspace.</small></span></div>
             <div><BellRing size={20}/><span><strong>Connected communication</strong><small>Keep the school community informed.</small></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-contact" id="contact">
+        <div className="home-container home-contact-inner">
+          <div>
+            <div className="home-kicker">CONTACT DARASANI</div>
+            <h2>Let’s move your school <em>forward.</em></h2>
+            <p>Interested in bringing your school onto Darasani? Start the school registration process to create your school workspace. Registrations are reviewed before a school is activated.</p>
+          </div>
+          <div className="home-contact-action">
+            <span className="home-contact-note"><ShieldCheck size={19}/> School onboarding and verification</span>
+            <Link className="home-button" href="/sign-in">Start school registration <ArrowRight size={17}/></Link>
+            <Link className="home-contact-login" href="/sign-in">Already have an account? Sign in</Link>
           </div>
         </div>
       </section>
@@ -196,7 +270,7 @@ export default function Home() {
           <div className="home-footer-main">
             <Link className="home-brand home-brand-footer" href="/"><span className="home-brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></Link>
             <p>A connected school management and digital learning platform for Kenyan schools.</p>
-            <div className="home-footer-links"><a href="#platform">Platform</a><a href="#curriculum">CBE</a><a href="#who-its-for">Who it’s for</a><Link href="/sign-in">Sign in</Link></div>
+            <div className="home-footer-links"><a href="#platform">Features</a><a href="#about">About</a><a href="#curriculum">CBE</a><a href="#contact">Contact</a><Link href="/sign-in">Sign in</Link></div>
           </div>
           <div className="home-footer-bottom"><span>© {new Date().getFullYear()} Darasani Enterprise. All rights reserved.</span><span>Built for better school experiences.</span></div>
         </div>
