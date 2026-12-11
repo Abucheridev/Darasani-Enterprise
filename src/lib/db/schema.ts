@@ -216,3 +216,120 @@ export const authVerifications = pgTable("auth_verifications", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("auth_verifications_identifier_idx").on(table.identifier)]);
+
+
+export const studentStatusEnum = pgEnum("student_status", [
+  "active",
+  "transferred",
+  "graduated",
+  "withdrawn",
+]);
+
+export const enrollmentStatusEnum = pgEnum("enrollment_status", [
+  "active",
+  "completed",
+  "withdrawn",
+]);
+
+export const staffCategoryEnum = pgEnum("staff_category", [
+  "teaching",
+  "non_teaching",
+]);
+
+export const staffStatusEnum = pgEnum("staff_status", [
+  "active",
+  "on_leave",
+  "inactive",
+]);
+
+export const students = pgTable(
+  "students",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    admissionNumber: varchar("admission_number", { length: 80 }).notNull(),
+    fullName: varchar("full_name", { length: 160 }).notNull(),
+    dateOfBirth: date("date_of_birth"),
+    status: studentStatusEnum("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("students_school_admission_uidx").on(table.schoolId, table.admissionNumber),
+    index("students_school_name_idx").on(table.schoolId, table.fullName),
+  ],
+);
+
+export const guardians = pgTable(
+  "guardians",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    fullName: varchar("full_name", { length: 160 }).notNull(),
+    phone: varchar("phone", { length: 32 }).notNull(),
+    email: varchar("email", { length: 320 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("guardians_school_phone_idx").on(table.schoolId, table.phone)],
+);
+
+export const studentGuardians = pgTable(
+  "student_guardians",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+    guardianId: uuid("guardian_id").notNull().references(() => guardians.id, { onDelete: "cascade" }),
+    relationship: varchar("relationship", { length: 40 }).notNull(),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_guardians_student_guardian_uidx").on(table.studentId, table.guardianId),
+    index("student_guardians_school_student_idx").on(table.schoolId, table.studentId),
+  ],
+);
+
+export const studentEnrollments = pgTable(
+  "student_enrollments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+    academicYearId: uuid("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "cascade" }),
+    gradeLevelId: uuid("grade_level_id").notNull().references(() => schoolGradeLevels.id, { onDelete: "restrict" }),
+    classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "restrict" }),
+    enrolledOn: date("enrolled_on").notNull().default(sql`CURRENT_DATE`),
+    status: enrollmentStatusEnum("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("student_enrollments_student_year_uidx").on(table.studentId, table.academicYearId),
+    uniqueIndex("student_enrollments_one_active_uidx").on(table.studentId).where(sql`${table.status} = 'active'`),
+    index("student_enrollments_school_class_idx").on(table.schoolId, table.classId),
+  ],
+);
+
+export const staffProfiles = pgTable(
+  "staff_profiles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    staffNumber: varchar("staff_number", { length: 80 }).notNull(),
+    fullName: varchar("full_name", { length: 160 }).notNull(),
+    email: varchar("email", { length: 320 }),
+    phone: varchar("phone", { length: 32 }),
+    category: staffCategoryEnum("category").notNull(),
+    jobTitle: varchar("job_title", { length: 120 }),
+    department: varchar("department", { length: 120 }),
+    status: staffStatusEnum("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("staff_profiles_school_number_uidx").on(table.schoolId, table.staffNumber),
+    index("staff_profiles_school_name_idx").on(table.schoolId, table.fullName),
+    index("staff_profiles_user_idx").on(table.userId),
+  ],
+);
