@@ -4,7 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import {
-  academicYears, classes, enrollmentStatusEnum, guardians, schoolGradeLevels,
+  academicYears, classes, guardians, schoolGradeLevels,
   schoolMemberships, schools, staffProfiles, studentEnrollments, studentGuardians,
   students,
 } from "@/lib/db/schema";
