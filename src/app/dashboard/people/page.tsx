@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 import PeopleManagement from "@/components/people-management";
+import ParentGuardianManagement from "@/components/parent-guardian-management";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,7 @@ export default async function PeoplePage() {
           years={years.map((year) => ({ id: year.id, name: year.name, isCurrent: year.isCurrent }))}
           classes={classRows}
         />
+        <ParentGuardianManagement learners={studentRows.map((student) => ({ id: student.id, fullName: student.fullName, admissionNumber: student.admissionNumber }))} />
       </section>
     </main>
   );

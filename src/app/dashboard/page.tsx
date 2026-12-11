@@ -18,6 +18,7 @@ export default async function DashboardPage() {
     .where(eq(schoolMemberships.userId, session.user.id)).limit(1);
   if (memberships.length === 0) redirect("/onboarding");
   const membership = memberships[0];
+  if (membership.role === "parent") redirect("/parent");
   const [yearRows, classRows] = await Promise.all([
     db.select({ id: academicYears.id, name: academicYears.name, isCurrent: academicYears.isCurrent })
       .from(academicYears).where(eq(academicYears.schoolId, membership.schoolId)),

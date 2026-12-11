@@ -268,6 +268,7 @@ export const guardians = pgTable(
     fullName: varchar("full_name", { length: 160 }).notNull(),
     phone: varchar("phone", { length: 32 }).notNull(),
     email: varchar("email", { length: 320 }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("guardians_school_phone_uidx").on(table.schoolId, table.phone)],
@@ -331,5 +332,24 @@ export const staffProfiles = pgTable(
     uniqueIndex("staff_profiles_school_number_uidx").on(table.schoolId, table.staffNumber),
     index("staff_profiles_school_name_idx").on(table.schoolId, table.fullName),
     index("staff_profiles_user_idx").on(table.userId),
+  ],
+);
+
+
+export const parentInvitations = pgTable(
+  "parent_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+    guardianId: uuid("guardian_id").notNull().references(() => guardians.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 320 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("parent_invitations_token_hash_uidx").on(table.tokenHash),
+    index("parent_invitations_school_guardian_idx").on(table.schoolId, table.guardianId),
   ],
 );
