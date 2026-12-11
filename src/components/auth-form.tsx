@@ -186,9 +186,7 @@ export default function AuthForm() {
                 <div className="auth-invite-icon"><selectedRoleInfo.Icon size={21} /></div>
                 <div>
                   <strong>{selectedRoleInfo.title} access is managed</strong>
-                  <p>{selectedRole === "agent"
-                    ? "Agent access is not active in this release. Platform-agent accounts will be introduced with the multi-school agent workspace."
-                    : "This role is not open for public self-registration. Your school must provision the account before you can sign in. Some role-specific workspaces are still being developed."}</p>
+                  <p>This role is not open for public self-registration. Your school must provision the account before you can sign in. Some role-specific workspaces are still being developed.</p>
                 </div>
                 <button type="button" className="auth-invite-action" onClick={() => changeMode("signin")}>Go to Sign In <span aria-hidden="true">→</span></button>
               </div>
