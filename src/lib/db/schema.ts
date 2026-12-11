@@ -268,6 +268,7 @@ export const guardians = pgTable(
     fullName: varchar("full_name", { length: 160 }).notNull(),
     phone: varchar("phone", { length: 32 }).notNull(),
     email: varchar("email", { length: 320 }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("guardians_school_phone_uidx").on(table.schoolId, table.phone)],
