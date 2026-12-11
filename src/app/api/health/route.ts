@@ -27,7 +27,12 @@ export async function GET() {
         to_regclass('public.academic_years') as academic_years,
         to_regclass('public.terms') as terms,
         to_regclass('public.school_grade_levels') as school_grade_levels,
-        to_regclass('public.classes') as classes,\n        to_regclass('public.students') as students,\n        to_regclass('public.guardians') as guardians,\n        to_regclass('public.student_guardians') as student_guardians,\n        to_regclass('public.student_enrollments') as student_enrollments,\n        to_regclass('public.staff_profiles') as staff_profiles,
+        to_regclass('public.classes') as classes,
+        to_regclass('public.students') as students,
+        to_regclass('public.guardians') as guardians,
+        to_regclass('public.student_guardians') as student_guardians,
+        to_regclass('public.student_enrollments') as student_enrollments,
+        to_regclass('public.staff_profiles') as staff_profiles,
         to_regclass('public.auth_sessions') as auth_sessions,
         to_regclass('public.auth_accounts') as auth_accounts,
         to_regclass('public.auth_verifications') as auth_verifications
