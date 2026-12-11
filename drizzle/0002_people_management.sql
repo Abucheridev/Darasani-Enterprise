@@ -25,7 +25,7 @@ CREATE TABLE "guardians" (
   "email" varchar(320),
   "created_at" timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX "guardians_school_phone_idx" ON "guardians" ("school_id", "phone");
+CREATE UNIQUE INDEX "guardians_school_phone_uidx" ON "guardians" ("school_id", "phone");
 
 CREATE TABLE "student_guardians" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
