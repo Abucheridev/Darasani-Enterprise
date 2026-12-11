@@ -71,7 +71,16 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
   }
 
   async function createStudent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); setError(""); setNotice("");
+    if (!academicYearId || !gradeLevelId || !availableClasses.length) {
+      setError("Learner registration needs an academic year, an enabled grade and at least one class for that grade. Open Academic administration to complete the setup, then return here.");
+      return;
+    }
+    if (!classId || !availableClasses.some((item) => item.id === classId)) {
+      setError("Choose a class for the selected academic year and grade before registering this learner.");
+      return;
+    }
+    setBusy(true);
     try {
       const data = await save({
         action: "create_student", fullName: studentName, admissionNumber, dateOfBirth,
@@ -134,7 +143,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
             <label>Class / stream<select required value={classId} onChange={(e) => setClassId(e.target.value)}><option value="">Choose class</option>{availableClasses.map((item) => <option key={item.id} value={item.id}>{item.name}{item.stream ? " · " + item.stream : ""}</option>)}</select></label>
             {years.length === 0 && <p className="form-hint">Create an academic year before enrolling learners.</p>}
             {grades.length === 0 && <p className="form-hint">Configure the grades offered by your school first.</p>}
-            {availableClasses.length === 0 && years.length > 0 && grades.length > 0 && <p className="form-hint">No class exists for this grade and year. Add it under Academic administration first.</p>}
+            {availableClasses.length === 0 && years.length > 0 && grades.length > 0 && <p className="form-hint">No class exists for this grade and year. <a href="/dashboard/academics">Open Academic administration to add a class</a>.</p>}
             <div className="people-form-divider" />
             <div className="panel-heading"><h2>Primary guardian (optional)</h2><p>One guardian can be linked now; additional guardians can be added in a later workflow.</p></div>
             <label>Guardian full name<input maxLength={160} value={guardianName} onChange={(e) => setGuardianName(e.target.value)} placeholder="Parent or guardian name" /></label>
@@ -143,7 +152,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
               <label>Relationship<select value={relationship} onChange={(e) => setRelationship(e.target.value)}><option>Parent</option><option>Mother</option><option>Father</option><option>Guardian</option><option>Other</option></select></label>
             </div>
             <label>Guardian email (optional)<input type="email" maxLength={320} value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value)} placeholder="guardian@example.com" /></label>
-            <button className="primary-button" disabled={busy || !years.length || !grades.length || !availableClasses.length}>{busy ? "Saving learner…" : "Register learner"}</button>
+            <button className="primary-button" disabled={busy}>{busy ? "Saving learner…" : "Register learner"}</button>
           </form>
           <section className="admin-list-panel">
             <div className="panel-heading"><span className="eyebrow">Learner register</span><h2>Students</h2><p>School records and their current class placement.</p></div>
