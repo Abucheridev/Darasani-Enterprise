@@ -270,7 +270,7 @@ export const guardians = pgTable(
     email: varchar("email", { length: 320 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("guardians_school_phone_idx").on(table.schoolId, table.phone)],
+  (table) => [uniqueIndex("guardians_school_phone_uidx").on(table.schoolId, table.phone)],
 );
 
 export const studentGuardians = pgTable(
