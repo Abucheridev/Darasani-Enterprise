@@ -18,7 +18,7 @@ const roles = [
     id: "agent",
     title: "Agent",
     description: "Coordinate and support multiple schools",
-    access: "Managed access",
+    access: "Platform-managed",
     Icon: Building2,
   },
   {
@@ -32,7 +32,7 @@ const roles = [
     id: "teacher",
     title: "Teacher",
     description: "Manage classes, learners and assessments",
-    access: "School invitation",
+    access: "School-managed account",
     Icon: BookOpenCheck,
   },
   {
@@ -177,7 +177,7 @@ export default function AuthForm() {
               ))}
             </div>
             <p className="auth-role-hint">
-              Your school or platform administrator assigns permissions to each account. Choosing a role here does not grant additional access.
+              Role selection is informational. Account permissions and workspace access are controlled by Darasani and the school.
             </p>
           </section>
 
@@ -199,10 +199,10 @@ export default function AuthForm() {
               <div className="auth-invite-notice">
                 <div className="auth-invite-icon"><selectedRoleInfo.Icon size={21} /></div>
                 <div>
-                  <strong>{selectedRoleInfo.title} access is invitation-based</strong>
+                  <strong>{selectedRoleInfo.title} access is managed</strong>
                   <p>{selectedRole === "agent"
-                    ? "Agent accounts are created by Darasani platform administrators."
-                    : "Ask your school administrator to create or invite your account. Once invited, return here and use Sign In."}</p>
+                    ? "Agent access is not active in this release. Platform-agent accounts will be introduced with the multi-school agent workspace."
+                    : "This role is not open for public self-registration. Your school must provision the account before you can sign in. Some role-specific workspaces are still being developed."}</p>
                 </div>
                 <button type="button" className="auth-invite-action" onClick={() => changeMode("signin")}>Go to Sign In <span aria-hidden="true">→</span></button>
               </div>
