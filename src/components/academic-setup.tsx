@@ -47,7 +47,7 @@ export default function AcademicSetup({ schoolName, initialYears, initialGrades,
       }
       throw new Error("Could not reach the server. Check your connection and try again.");
     }
-    let data: { error?: string; year?: Year; class?: { id: string } };
+    let data: { error?: string; year: Year; class: { id: string } };
     try { data = await response.json(); }
     catch { throw new Error("The server returned an unexpected response. Please try again."); }
     if (!response.ok) throw new Error(data.error || "The request could not be completed.");
