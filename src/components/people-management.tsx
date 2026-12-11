@@ -49,12 +49,23 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
   const [department, setDepartment] = useState("");
 
   async function save(payload: Record<string, unknown>) {
-    const response = await fetch("/api/people", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await response.json();
+    let response: Response;
+    try {
+      response = await fetch("/api/people", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        throw new Error("The server took too long to respond. Please try again; the form is ready.");
+      }
+      throw new Error("Could not reach the server. Check your connection and try again.");
+    }
+    let data: { error?: string; student?: Student; staff?: Staff };
+    try { data = await response.json(); }
+    catch { throw new Error("The server returned an unexpected response. Please try again."); }
     if (!response.ok) throw new Error(data.error || "The record could not be saved.");
     return data;
   }
