@@ -147,6 +147,9 @@ export async function POST(request: Request) {
         if (guardianName && guardianPhone) {
           const [guardian] = await tx.insert(guardians).values({
             schoolId, fullName: guardianName, phone: guardianPhone, email: guardianEmail,
+          }).onConflictDoUpdate({
+            target: [guardians.schoolId, guardians.phone],
+            set: { fullName: guardianName, email: guardianEmail },
           }).returning({ id: guardians.id });
           await tx.insert(studentGuardians).values({
             schoolId, studentId: student.id, guardianId: guardian.id, relationship, isPrimary: true,
