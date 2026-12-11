@@ -40,6 +40,7 @@ export default async function DashboardPage() {
         </div>
         <div className="admin-overview">
           <a className="admin-module-card" href="/dashboard/academics"><span className="module-icon">01</span><div><strong>Academic administration</strong><p>Academic years, terms, grades, classes and streams.</p></div><span className="module-arrow">→</span></a>
+          <a className="admin-module-card" href="/dashboard/people"><span className="module-icon">02</span><div><strong>People management</strong><p>Register learners, manage guardians and maintain teacher and staff records.</p></div><span className="module-arrow">→</span></a>
           <div className="admin-stat-card"><span>Current academic year</span><strong>{currentYear?.name ?? "Not set up"}</strong><small>{yearRows.length} academic years configured</small></div>
           <div className="admin-stat-card"><span>Classes created</span><strong>{classRows.length}</strong><small>Across all academic years</small></div>
         </div>
