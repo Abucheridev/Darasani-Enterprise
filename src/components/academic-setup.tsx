@@ -33,8 +33,23 @@ export default function AcademicSetup({ schoolName, initialYears, initialGrades,
   const selectedYear = classYear || currentYearId;
 
   async function send(payload: Record<string, unknown>) {
-    const response = await fetch("/api/academics", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const data = await response.json();
+    let response: Response;
+    try {
+      response = await fetch("/api/academics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        throw new Error("The server took too long to respond. Please try again; the form is ready.");
+      }
+      throw new Error("Could not reach the server. Check your connection and try again.");
+    }
+    let data: { error?: string; year?: Year; class?: { id: string } };
+    try { data = await response.json(); }
+    catch { throw new Error("The server returned an unexpected response. Please try again."); }
     if (!response.ok) throw new Error(data.error || "The request could not be completed.");
     return data;
   }
