@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { academicYears, classes, guardians, schoolMemberships, schools, studentEnrollments, studentGuardians, students, schoolGradeLevels } from "@/lib/db/schema";
@@ -28,6 +28,6 @@ export default async function ParentHome() {
     .leftJoin(schoolGradeLevels, eq(schoolGradeLevels.id, studentEnrollments.gradeLevelId))
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .leftJoin(academicYears, eq(academicYears.id, studentEnrollments.academicYearId))
-    .where(and(eq(studentGuardians.guardianId, linked[0].guardianId), eq(studentGuardians.schoolId, linked[0].schoolId))) : [];
+    .where(inArray(studentGuardians.guardianId, linked.map(g => g.guardianId))) : [];
   return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Parent workspace</div><h1>Welcome, {session.user.name}</h1><p className="auth-muted">Your linked learner records.</p>{memberships.map(s => <h2 key={s.schoolId}>{s.schoolName}</h2>)}{childRows.length ? childRows.map(child => <article className="admin-stat-card" key={child.id} style={{ marginBottom: 12 }}><strong>{child.name}</strong><p>{child.admission} · {child.grade ?? "Grade pending"} · {child.className ?? "Class pending"} · {child.year ?? "Year pending"}</p><small>Attendance and academic reporting will appear here as those modules are released.</small></article>) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}</section></main>;
 }
