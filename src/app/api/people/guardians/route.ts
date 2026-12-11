@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { academicYears, classes, guardians, parentInvitations, schoolGradeLevels, schoolMemberships, schools, studentGuardians, students } from "@/lib/db/schema";
+import { guardians, parentInvitations, schoolMemberships, studentGuardians, students } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
 
