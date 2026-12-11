@@ -16,7 +16,6 @@ export default function ParentInvitationPage() {
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [existingSession, setExistingSession] = useState(false);
   const [mode, setMode] = useState<"signup" | "signin">("signup");
 
   useEffect(() => {
@@ -25,7 +24,7 @@ export default function ParentInvitationPage() {
       if (!r.ok) throw new Error(data.error || "Invitation unavailable.");
       setInvite(data);
     }).catch((e) => setError(e instanceof Error ? e.message : "Invitation unavailable."));
-    authClient.getSession().then(({ data }) => { const active = Boolean(data?.user); setExistingSession(active); if (active) setMode("signin"); });
+    authClient.getSession().then(({ data }) => { if (data?.user) setMode("signin"); });
   }, [token]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
