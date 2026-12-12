@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, schools, students, studentEnrollments, schoolGradeLevels, classes } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import AssessmentProgress from "@/components/assessment-progress";
 
 export const dynamic = "force-dynamic";
 export default async function StudentWorkspacePage() {
@@ -15,10 +16,10 @@ export default async function StudentWorkspacePage() {
     .from(schoolMemberships).innerJoin(schools, eq(schools.id, schoolMemberships.schoolId))
     .where(and(eq(schoolMemberships.userId, session.user.id), eq(schoolMemberships.status, "active"), eq(schoolMemberships.role, "student"))).limit(1);
   if (!membership) redirect("/dashboard");
-  const [learner] = await db.select({ name: students.fullName, admissionNumber: students.admissionNumber, grade: schoolGradeLevels.label, className: classes.name, stream: classes.stream })
+  const [learner] = await db.select({ id: students.id, name: students.fullName, admissionNumber: students.admissionNumber, grade: schoolGradeLevels.label, className: classes.name, stream: classes.stream })
     .from(students).leftJoin(studentEnrollments, and(eq(studentEnrollments.studentId, students.id), eq(studentEnrollments.status, "active")))
     .leftJoin(schoolGradeLevels, eq(schoolGradeLevels.id, studentEnrollments.gradeLevelId))
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .where(and(eq(students.userId, session.user.id), eq(students.schoolId, membership.schoolId))).limit(1);
-  return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Student workspace</div><h1>Welcome, {learner?.name || session.user.name}</h1><p className="auth-muted">{membership.schoolName}</p><div className="workspace-status"><div><span>Admission number</span><strong>{learner?.admissionNumber || "Not available"}</strong></div><div><span>Grade & class</span><strong>{learner?.grade || "Not assigned"}{learner?.className ? " · " + learner.className : ""}{learner?.stream ? " · " + learner.stream : ""}</strong></div></div><div className="workspace-notice"><strong>Your school account is active</strong><p>Your school has linked this account to your learner record. Learning materials, assignments, assessments and progress tools will appear here as they are enabled by your school.</p></div></section></main>;
+  return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Student workspace</div><h1>Welcome, {learner?.name || session.user.name}</h1><p className="auth-muted">{membership.schoolName}</p><div className="workspace-status"><div><span>Admission number</span><strong>{learner?.admissionNumber || "Not available"}</strong></div><div><span>Grade & class</span><strong>{learner?.grade || "Not assigned"}{learner?.className ? " · " + learner.className : ""}{learner?.stream ? " · " + learner.stream : ""}</strong></div></div><div className="workspace-notice"><strong>Your school account is active</strong><p>Your school has linked this account to your learner record. Published assignments and assessment results appear below when your teachers release them.</p></div><AssessmentProgress schoolIds={[membership.schoolId]} learners={learner ? [{ id: learner.id, name: learner.name, admissionNumber: learner.admissionNumber }] : []} /></section></main>;
 }
