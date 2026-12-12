@@ -33,6 +33,7 @@ type ProgressRow = {
   feedback: string | null;
   submissionStatus: string | null;
   submissionNote: string | null;
+  submissionAnswer: string | null;
 };
 
 export default async function AssessmentProgress({
