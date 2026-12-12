@@ -6,6 +6,21 @@ import {
 } from "@/lib/db/schema";
 
 type LearnerRef = { id: string; name: string; admissionNumber: string };
+type ProgressRow = {
+  studentId: string;
+  assessmentId: string;
+  title: string;
+  description: string | null;
+  type: string;
+  totalMarks: number;
+  dueDate: string | null;
+  subject: string;
+  className: string;
+  stream: string | null;
+  grade: string;
+  marksAwarded: number | null;
+  feedback: string | null;
+};
 
 export default async function AssessmentProgress({
   schoolIds,
@@ -16,7 +31,9 @@ export default async function AssessmentProgress({
 }) {
   const studentIds = [...new Set(learners.map(item => item.id))];
   if (!studentIds.length || !schoolIds.length) return null;
-  const rows = await getDb().select({
+  let rows: ProgressRow[];
+  try {
+  rows = await getDb().select({
     studentId: students.id,
     assessmentId: assessments.id,
     title: assessments.title,
@@ -53,6 +70,10 @@ export default async function AssessmentProgress({
     ))
     .orderBy(desc(assessments.createdAt))
     .limit(Math.min(studentIds.length * 40, 400));
+  } catch (error) {
+    console.error("[assessment-progress] Could not load assessment data", { message: error instanceof Error ? error.message.slice(0, 120) : "Unknown error" });
+    return <section className="assessment-progress"><div className="eyebrow">Learning progress</div><h2>Published assignments & results</h2><p className="auth-muted">Assessment records will appear here once the school database update is applied.</p></section>;
+  }
 
   const rowsByStudent = new Map<string, typeof rows>();
   for (const row of rows) {
