@@ -63,7 +63,7 @@ export default async function AssessmentProgress({
     marksAwarded: assessmentResults.marksAwarded,
     feedback: assessmentResults.feedback,
     submissionStatus: assessmentSubmissions.status,
-    submissionNote: assessmentSubmissions.reviewNote,
+    submissionNote: assessmentSubmissions.reviewNote,\n    submissionAnswer: assessmentSubmissions.answerText,
   }).from(studentEnrollments)
     .innerJoin(students, eq(studentEnrollments.studentId, students.id))
     .innerJoin(assessments, and(
@@ -129,7 +129,7 @@ export default async function AssessmentProgress({
             <div><strong>{item.title}</strong><p>{item.grade} {item.className}{item.stream ? " · " + item.stream : ""} · {item.subject}</p><small>{item.type} · {item.totalMarks} marks{item.dueDate ? " · Due " + item.dueDate : ""}</small>{item.description ? <div className="assessment-progress-description" dangerouslySetInnerHTML={{ __html: safeDescription(item.description) }} /> : null}
             {(attachmentsByAssessment.get(item.assessmentId) ?? []).length ? <div className="assessment-progress-attachments"><strong>Attachments</strong>{(attachmentsByAssessment.get(item.assessmentId) ?? []).map(file => <a key={file.id} href={"/api/assessments/attachments/" + file.id} target="_blank" rel="noreferrer">📎 {file.fileName} · {(file.fileSize / 1024).toFixed(0)} KB</a>)}</div> : null}</div>
             <div className="assessment-progress-mark">{item.marksAwarded === null ? <span>Awaiting mark</span> : <><strong>{item.marksAwarded}/{item.totalMarks}</strong><span>{Math.round(item.marksAwarded / item.totalMarks * 100)}%</span></>}</div>
-            <StudentSubmissionPanel assessmentId={item.assessmentId} dueDate={item.dueDate} initialStatus={item.submissionStatus} initialNote={item.submissionNote} canSubmit={canSubmit} />
+            <StudentSubmissionPanel assessmentId={item.assessmentId} initialStatus={item.submissionStatus} initialNote={item.submissionNote} initialAnswer={item.submissionAnswer} canSubmit={canSubmit} />
             {item.feedback ? <p className="assessment-progress-feedback"><strong>Teacher feedback:</strong> {item.feedback}</p> : null}
           </div>)}
         </div> : <p className="auth-muted">No published assignments or results are available yet.</p>}
