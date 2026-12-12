@@ -10,7 +10,7 @@ import {
 import SignOutButton from "@/components/sign-out-button";
 import PeopleManagement from "@/components/people-management";
 import ParentGuardianManagement from "@/components/parent-guardian-management";
-import TeacherInvitationManager from "@/components/teacher-invitation-manager";
+import SchoolPeopleActions from "@/components/school-people-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function PeoplePage() {
 
   const [studentRows, staffRows, grades, years, classRows] = await Promise.all([
     db.select({
-      id: students.id, admissionNumber: students.admissionNumber, fullName: students.fullName,
+      id: students.id, email: students.email, admissionNumber: students.admissionNumber, fullName: students.fullName,
       dateOfBirth: students.dateOfBirth, status: students.status,
       gradeLevelId: studentEnrollments.gradeLevelId, grade: schoolGradeLevels.label,
       academicYearId: studentEnrollments.academicYearId, academicYear: academicYears.name,
@@ -50,6 +50,7 @@ export default async function PeoplePage() {
   ]);
   const studentIds = studentRows.map((student) => student.id);
   const guardianRows = studentIds.length ? await db.select({
+    id: guardians.id, email: guardians.email, userId: guardians.userId,
     studentId: studentGuardians.studentId,
     fullName: guardians.fullName,
     phone: guardians.phone,
@@ -80,7 +81,11 @@ export default async function PeoplePage() {
           years={years.map((year) => ({ id: year.id, name: year.name, isCurrent: year.isCurrent }))}
           classes={classRows}
         />
-        <TeacherInvitationManager staff={staffRows.map((person) => ({ id: person.id, fullName: person.fullName, staffNumber: person.staffNumber, category: person.category, email: person.email, userId: person.userId, status: person.status }))} />
+        <SchoolPeopleActions people={[
+          ...studentRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "student" as const, detail: person.admissionNumber, linked: Boolean(person.userId), status: person.status })),
+          ...staffRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "staff" as const, detail: person.staffNumber + " · " + (person.category === "teaching" ? "Teaching" : "Non-teaching"), linked: Boolean(person.userId), status: person.status })),
+          ...guardianRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "guardian" as const, detail: "Parent / Guardian · " + person.phone, linked: Boolean(person.userId) })),
+        ]} />
         <ParentGuardianManagement learners={studentRows.map((student) => ({ id: student.id, fullName: student.fullName, admissionNumber: student.admissionNumber }))} />
       </section>
     </main>
