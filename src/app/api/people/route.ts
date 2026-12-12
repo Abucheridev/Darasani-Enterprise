@@ -46,6 +46,7 @@ export async function GET() {
     db.select({
       id: students.id,
       email: students.email,
+      username: students.username,
       admissionNumber: students.admissionNumber,
       fullName: students.fullName,
       dateOfBirth: students.dateOfBirth,
@@ -152,6 +153,7 @@ export async function POST(request: Request) {
   if (input.action === "create_student") {
     const fullName = optionalText(input.fullName, 160) ?? "";
     const admissionNumber = optionalText(input.admissionNumber, 80) ?? "";
+    const username = optionalText(input.username, 32)?.toLowerCase() ?? "";
     const dateOfBirth = input.dateOfBirth === "" || input.dateOfBirth == null ? null : input.dateOfBirth;
     const email = optionalText(input.email, 320)?.toLowerCase() ?? null;
     if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid learner email address." }, { status: 400 });
@@ -162,8 +164,8 @@ export async function POST(request: Request) {
     const guardianPhone = optionalText(input.guardianPhone, 32);
     const guardianEmail = optionalText(input.guardianEmail, 320);
     const relationship = optionalText(input.relationship, 40) ?? "Parent";
-    if (fullName.length < 2 || admissionNumber.length < 1 || !academicYearId || !gradeLevelId || !classId)
-      return NextResponse.json({ error: "Complete the learner's name, admission number, academic year, grade and class." }, { status: 400 });
+    if (fullName.length < 2 || admissionNumber.length < 1 || !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) || !academicYearId || !gradeLevelId || !classId)
+      return NextResponse.json({ error: "Enter a username (3–32 letters, numbers, dots, underscores or hyphens) and complete the learner's name, admission number, academic year, grade and class." }, { status: 400 });
     if (dateOfBirth !== null && !isDate(dateOfBirth))
       return NextResponse.json({ error: "Enter a valid date of birth." }, { status: 400 });
     if (Boolean(guardianName) !== Boolean(guardianPhone))
@@ -185,8 +187,8 @@ export async function POST(request: Request) {
     try {
       const created = await db.transaction(async (tx) => {
         const [student] = await tx.insert(students).values({
-          schoolId, admissionNumber, fullName, dateOfBirth, email,
-        }).returning({ id: students.id, admissionNumber: students.admissionNumber, fullName: students.fullName, dateOfBirth: students.dateOfBirth, status: students.status });
+          schoolId, admissionNumber, username, fullName, dateOfBirth, email,
+        }).returning({ id: students.id, admissionNumber: students.admissionNumber, username: students.username, fullName: students.fullName, dateOfBirth: students.dateOfBirth, status: students.status });
         await tx.insert(studentEnrollments).values({
           schoolId, studentId: student.id, academicYearId, gradeLevelId, classId,
         });

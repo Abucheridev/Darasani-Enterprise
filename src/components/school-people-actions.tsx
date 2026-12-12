@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-type Person = { id: string; name: string; email: string | null; type: "student" | "staff" | "guardian"; detail: string; linked: boolean; status?: string };
-type Invitation = { id: string; personType: string; personId: string; email: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null };
+type Person = { id: string; name: string; email: string | null; username?: string | null; type: "student" | "staff" | "guardian"; detail: string; linked: boolean; status?: string };
+type Invitation = { id: string; personType: string; personId: string; email: string | null; username: string | null; expiresAt: string; acceptedAt: string | null; revokedAt: string | null };
 
 export default function SchoolPeopleActions({ people }: { people: Person[] }) {
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -73,7 +73,7 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
       <div className="panel-heading">
         <span className="eyebrow">School access</span>
         <h2>Invitations & membership</h2>
-        <p>Add a valid email to a person's record, then generate a private sign-in link. The invited person must use that same email address.</p>
+        <p>Generate private sign-in links for learners using their usernames. Teachers and parents continue to use their email addresses.</p>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-success" role="status">{notice}</p>}
@@ -85,7 +85,7 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
           <article className="people-list-item" key={person.type + "-" + person.id}>
             <div>
               <strong>{person.name}</strong>
-              <span>{person.detail} · {person.email || "Email required"}</span>
+              <span>{person.detail} · {person.type === "student" ? "Username: " + (person.username || "Not assigned") : person.email || "Email required"}</span>
               <small>{status}</small>
               {links[person.id] && <div className="workspace-notice" style={{ marginTop: 8 }}>
                 <input readOnly value={links[person.id]} aria-label={"Invitation link for " + person.name} />
@@ -93,14 +93,14 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
               </div>}
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!person.linked && <button type="button" className="secondary-button" disabled={!!busy || !person.email || person.status === "inactive" || person.status === "withdrawn"} onClick={() => invite(person)}>{busy === person.id ? "Working…" : "Generate invite link"}</button>}
+              {!person.linked && <button type="button" className="secondary-button" disabled={!!busy || (person.type === "student" ? !person.username : !person.email) || person.status === "inactive" || person.status === "withdrawn"} onClick={() => invite(person)}>{busy === person.id ? "Working…" : "Generate invite link"}</button>}
               {pending && invitation && <button type="button" className="secondary-button" disabled={!!busy} onClick={() => revoke(invitation.id)}>{busy === invitation.id ? "Revoking…" : "Revoke invite"}</button>}
               <button type="button" className="secondary-button" disabled={!!busy} onClick={() => remove(person)}>{busy === person.id ? "Working…" : "Remove"}</button>
             </div>
           </article>
         );
       })}
-      <p className="form-hint">Links expire after seven days, are single-use, and can be revoked. No email or WhatsApp message is sent automatically; copy and share the link yourself.</p>
+      <p className="form-hint">Student links are activated with the assigned username and a new password. Teacher and parent links use email. Links expire after seven days, are single-use, and can be revoked. Copy and share each link privately.</p>
     </section>
   );
 }
