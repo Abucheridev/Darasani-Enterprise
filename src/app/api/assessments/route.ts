@@ -92,6 +92,7 @@ export async function GET(request: Request) {
     status: assessments.status,
     classId: assessments.classId,
     subjectId: assessments.subjectId,
+    academicYearId: assessments.academicYearId,
     className: classes.name,
     stream: classes.stream,
     grade: schoolGradeLevels.label,
@@ -131,7 +132,7 @@ export async function GET(request: Request) {
     .where(and(
       eq(studentEnrollments.schoolId, schoolId),
       eq(studentEnrollments.classId, selected.classId),
-      eq(studentEnrollments.academicYearId, allocations.find(a => a.classId === selected.classId && a.subjectId === selected.subjectId)?.academicYearId || ""),
+      eq(studentEnrollments.academicYearId, selected.academicYearId),
       eq(studentEnrollments.status, "active"),
       eq(students.status, "active"),
     )).orderBy(asc(students.fullName));
@@ -216,7 +217,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Provide valid learner results." }, { status: 400 });
     const records = body.records as Array<{ studentId?: unknown; marksAwarded?: unknown; feedback?: unknown }>;
     if (records.some(item => typeof item.studentId !== "string" ||
-      !Number.isInteger(item.marksAwarded) || Number(item.marksAwarded) < 0 ||
+      typeof item.marksAwarded !== "number" || !Number.isInteger(item.marksAwarded) || Number(item.marksAwarded) < 0 ||
       Number(item.marksAwarded) > assessment.totalMarks ||
       (item.feedback !== undefined && typeof item.feedback !== "string"))) {
       return NextResponse.json({ error: "Marks must be whole numbers between zero and the assessment maximum." }, { status: 400 });
