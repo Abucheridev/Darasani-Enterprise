@@ -10,6 +10,7 @@ import {
 import SignOutButton from "@/components/sign-out-button";
 import PeopleManagement from "@/components/people-management";
 import ParentGuardianManagement from "@/components/parent-guardian-management";
+import TeacherInvitationManager from "@/components/teacher-invitation-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,7 @@ export default async function PeoplePage() {
           years={years.map((year) => ({ id: year.id, name: year.name, isCurrent: year.isCurrent }))}
           classes={classRows}
         />
+        <TeacherInvitationManager staff={staffRows.map((person) => ({ id: person.id, fullName: person.fullName, staffNumber: person.staffNumber, category: person.category, email: person.email, userId: person.userId, status: person.status }))} />
         <ParentGuardianManagement learners={studentRows.map((student) => ({ id: student.id, fullName: student.fullName, admissionNumber: student.admissionNumber }))} />
       </section>
     </main>
