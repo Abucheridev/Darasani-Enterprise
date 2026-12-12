@@ -1,8 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
 type Props = { assessmentId: string; initialStatus: string | null; initialNote: string | null; initialAnswer: string | null; canSubmit: boolean };
-export default function StudentSubmissionPanel({ assessmentId, dueDate, initialStatus, initialNote, canSubmit }: Props) {
-  const [answer, setAnswer] = useState("");
+export default function StudentSubmissionPanel({ assessmentId, initialStatus, initialNote, initialAnswer, canSubmit }: Props) {
+  const [answer, setAnswer] = useState(initialAnswer || "");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
