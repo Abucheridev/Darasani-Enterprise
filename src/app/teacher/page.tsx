@@ -100,6 +100,11 @@ export default async function TeacherWorkspacePage() {
             <p>Your school administrator needs to assign learning areas and classes to your teacher profile. Once assigned, they will appear here.</p>
           </div>
         )}
+        <div className="workspace-notice" style={{ marginTop: 24 }}>
+          <strong>Class lists and learner records</strong>
+          <p>Open your assigned classes to view enrolled learners and their admission numbers.</p>
+          <a className="inline-action" href="/teacher/classes">Open my classes →</a>
+        </div>
       </section>
     </main>
   );
