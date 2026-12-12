@@ -29,7 +29,7 @@ export async function POST(_request:Request,{params}:Params){
  const db=getDb();
  try{await db.transaction(async tx=>{
   const hash=createHash("sha256").update(token).digest("hex");
-  const [locked]=await tx.select({id:schoolInvitations.id}).from(schoolInvitations).where(and(eq(schoolInvitations.id,invite.id),eq(schoolInvitations.tokenHash,hash),isNull(schoolInvitations.acceptedAt),isNull(schoolInvitations.revokedAt),gt(schoolInvitations.expiresAt,new Date()))).limit(1);
+  const [locked]=await tx.update(schoolInvitations).set({acceptedAt:new Date()}).where(and(eq(schoolInvitations.id,invite.id),eq(schoolInvitations.tokenHash,hash),isNull(schoolInvitations.acceptedAt),isNull(schoolInvitations.revokedAt),gt(schoolInvitations.expiresAt,new Date()))).returning({id:schoolInvitations.id});
   if(!locked)throw new Error("INVITE_USED");
   if(invite.personType==="student"){
    const [p]=await tx.update(students).set({userId:session.user.id}).where(and(eq(students.id,invite.personId),eq(students.schoolId,invite.schoolId))).returning({id:students.id});
@@ -42,7 +42,6 @@ export async function POST(_request:Request,{params}:Params){
    if(!p)throw new Error("PERSON_MISSING");
   }
   await tx.insert(schoolMemberships).values({schoolId:invite.schoolId,userId:session.user.id,role:invite.role as "student"|"teacher"|"parent",status:"active"}).onConflictDoUpdate({target:[schoolMemberships.schoolId,schoolMemberships.userId,schoolMemberships.role],set:{status:"active"}});
-  await tx.update(schoolInvitations).set({acceptedAt:new Date()}).where(eq(schoolInvitations.id,invite.id));
  });return NextResponse.json({success:true,redirectTo:invite.role==="parent"?"/parent":"/dashboard"});}
  catch{return NextResponse.json({error:"Could not activate this school account. It may already be linked; contact your school administrator."},{status:400});}
 }
