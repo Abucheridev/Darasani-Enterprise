@@ -7,7 +7,7 @@ type Year = { id: string; name: string; isCurrent: boolean };
 type SchoolClass = { id: string; name: string; stream: string | null; gradeLevelId: string; academicYearId: string };
 type Guardian = { fullName: string; phone: string; relationship: string; isPrimary: boolean };
 type Student = {
-  id: string; admissionNumber: string; fullName: string; email: string | null; dateOfBirth: string | null; status: string;
+  id: string; admissionNumber: string; username: string | null; fullName: string; email: string | null; dateOfBirth: string | null; status: string;
   gradeLevelId: string | null; grade: string | null; academicYearId: string | null; academicYear: string | null;
   classId: string | null; className: string | null; stream: string | null; guardians: Guardian[];
 };
@@ -37,6 +37,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
   const [studentName, setStudentName] = useState("");
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [studentUsername, setStudentUsername] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
   const [guardianName, setGuardianName] = useState("");
   const [guardianPhone, setGuardianPhone] = useState("");
@@ -85,29 +86,29 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
     setBusy(true);
     try {
       const data = await save({
-        action: "create_student", fullName: studentName, admissionNumber, dateOfBirth, email: studentEmail,
+        action: "create_student", fullName: studentName, admissionNumber, username: studentUsername, dateOfBirth, email: studentEmail,
         academicYearId, gradeLevelId, classId, guardianName, guardianPhone, guardianEmail, relationship,
       });
       const grade = grades.find((item) => item.id === gradeLevelId);
       const year = years.find((item) => item.id === academicYearId);
       const schoolClass = classes.find((item) => item.id === classId);
       setStudents((items) => [...items, {
-        ...data.student, email: studentEmail || null, gradeLevelId, grade: grade?.label ?? null, academicYearId,
+        ...data.student, username: studentUsername.toLowerCase(), email: studentEmail || null, gradeLevelId, grade: grade?.label ?? null, academicYearId,
         academicYear: year?.name ?? null, classId, className: schoolClass?.name ?? null,
         stream: schoolClass?.stream ?? null,
         guardians: guardianName && guardianPhone ? [{ fullName: guardianName, phone: guardianPhone, relationship, isPrimary: true }] : [],
       }]);
-      setStudentName(""); setAdmissionNumber(""); setDateOfBirth(""); setStudentEmail("");
+      setStudentName(""); setAdmissionNumber(""); setStudentUsername(""); setDateOfBirth(""); setStudentEmail("");
       setGuardianName(""); setGuardianPhone(""); setGuardianEmail("");
-      if (studentEmail) {
+      if (studentUsername) {
         try {
           const inviteResponse = await fetch("/api/school-invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personType: "student", personId: data.student.id }), signal: AbortSignal.timeout(30000) });
           const inviteData = await inviteResponse.json();
           if (!inviteResponse.ok) throw new Error(inviteData.error || "Invitation could not be generated.");
           setGeneratedLink(inviteData.invitationUrl);
-          setNotice("Learner registered. Copy the generated invitation link and share it with the learner.");
+          setNotice("Learner registered. Share the username and copy the generated invitation link to the learner.");
         } catch (inviteError) { setNotice("Learner registered, but invitation generation failed: " + (inviteError instanceof Error ? inviteError.message : "Please retry from invitations.")); }
-      } else setNotice("Learner record created and enrolled. Add an email address to generate a portal invitation.");
+      } else setNotice("Learner record created. A username is required to generate the student sign-in link.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create learner."); }
     finally { setBusy(false); }
   }
@@ -157,7 +158,8 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
               <label>Admission number<input required maxLength={80} value={admissionNumber} onChange={(e) => setAdmissionNumber(e.target.value)} placeholder="e.g. GVA-2027-001" /></label>
               <label>Date of birth (optional)<input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} /></label>
             </div>
-            <label>Learner email (needed for portal invitation)<input type="email" maxLength={320} value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} placeholder="learner@example.com" /></label>
+            <label>Student username<input required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" value={studentUsername} onChange={(e) => setStudentUsername(e.target.value)} placeholder="e.g. kennedy.asili" /><small>Give this username to the learner. They will use it with their password.</small></label>
+            <label>Email (optional; not used for student sign-in)<input type="email" maxLength={320} value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} placeholder="Optional contact email" /></label>
             <label>Academic year<select required value={academicYearId} onChange={(e) => { setAcademicYearId(e.target.value); setClassId(""); }}>{years.map((year) => <option key={year.id} value={year.id}>{year.name}{year.isCurrent ? " (Current)" : ""}</option>)}</select></label>
             <label>Grade<select required value={gradeLevelId} onChange={(e) => { setGradeLevelId(e.target.value); setClassId(""); }}>{grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.label}</option>)}</select></label>
             <label>Class / stream<select required value={classId} onChange={(e) => setClassId(e.target.value)}><option value="">Choose class</option>{availableClasses.map((item) => <option key={item.id} value={item.id}>{item.name}{item.stream ? " · " + item.stream : ""}</option>)}</select></label>
@@ -177,7 +179,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
           <section className="admin-list-panel">
             <div className="panel-heading"><span className="eyebrow">Learner register</span><h2>Students</h2><p>School records and their current class placement.</p></div>
             {students.length ? students.map((student) => <article className="people-list-item" key={student.id}>
-              <div><strong>{student.fullName}</strong><span>{student.admissionNumber} · {student.email ?? "No email"} · {student.grade ?? "Not enrolled"} {student.className ?? ""}{student.stream ? " · " + student.stream : ""}</span>
+              <div><strong>{student.fullName}</strong><span>{student.admissionNumber} · Username: {student.username ?? "Not assigned"} · {student.grade ?? "Not enrolled"} {student.className ?? ""}{student.stream ? " · " + student.stream : ""}</span>
                 {student.guardians[0] && <small>Guardian: {student.guardians[0].fullName} · {student.guardians[0].phone}</small>}</div>
               <span className="status-pill">{student.status}</span>
             </article>) : <div className="empty-state">No learners registered yet.</div>}
