@@ -13,6 +13,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+export { staffInvitations } from "./staff-invitations";
 
 export const schoolTypeEnum = pgEnum("school_type", [
   "public",
