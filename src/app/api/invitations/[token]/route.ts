@@ -42,6 +42,6 @@ export async function POST(_request:Request,{params}:Params){
    if(!p)throw new Error("PERSON_MISSING");
   }
   await tx.insert(schoolMemberships).values({schoolId:invite.schoolId,userId:session.user.id,role:invite.role as "student"|"teacher"|"parent",status:"active"}).onConflictDoUpdate({target:[schoolMemberships.schoolId,schoolMemberships.userId,schoolMemberships.role],set:{status:"active"}});
- });return NextResponse.json({success:true,redirectTo:invite.role==="parent"?"/parent":"/dashboard"});}
+ });return NextResponse.json({success:true,redirectTo:invite.role==="parent"?"/parent":invite.role==="teacher"?"/teacher":invite.role==="student"?"/student":"/dashboard"});}
  catch{return NextResponse.json({error:"Could not activate this school account. It may already be linked; contact your school administrator."},{status:400});}
 }
