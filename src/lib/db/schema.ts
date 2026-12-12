@@ -404,3 +404,44 @@ export const classSubjects = pgTable("class_subjects", {
   uniqueIndex("class_subjects_class_subject_uidx").on(table.classId, table.subjectId),
   index("class_subjects_school_class_idx").on(table.schoolId, table.classId),
 ]);
+
+
+export const assessmentTypeEnum = pgEnum("assessment_type", ["assignment", "quiz", "test", "exam", "project"]);
+export const assessmentStatusEnum = pgEnum("assessment_status", ["draft", "published", "closed"]);
+
+export const assessments = pgTable("assessments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+  subjectId: uuid("subject_id").notNull().references(() => schoolSubjects.id, { onDelete: "cascade" }),
+  teacherProfileId: uuid("teacher_profile_id").references(() => staffProfiles.id, { onDelete: "set null" }),
+  academicYearId: uuid("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 180 }).notNull(),
+  description: text("description"),
+  assessmentType: assessmentTypeEnum("assessment_type").notNull(),
+  totalMarks: integer("total_marks").notNull(),
+  dueDate: date("due_date"),
+  status: assessmentStatusEnum("status").notNull().default("draft"),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("assessments_school_class_idx").on(table.schoolId, table.classId, table.academicYearId),
+  index("assessments_school_status_idx").on(table.schoolId, table.status, table.createdAt),
+]);
+
+export const assessmentResults = pgTable("assessment_results", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  enrollmentId: uuid("enrollment_id").notNull().references(() => studentEnrollments.id, { onDelete: "cascade" }),
+  marksAwarded: integer("marks_awarded").notNull(),
+  feedback: text("feedback"),
+  enteredBy: uuid("entered_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("assessment_results_assessment_student_uidx").on(table.assessmentId, table.studentId),
+  index("assessment_results_school_student_idx").on(table.schoolId, table.studentId),
+]);
