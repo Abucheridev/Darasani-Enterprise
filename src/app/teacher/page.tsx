@@ -8,6 +8,7 @@ import {
   schoolSubjects, schoolGradeLevels, academicYears, studentEnrollments, students,
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import AttendanceRegister from "@/components/attendance-register";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,7 @@ export default async function TeacherWorkspacePage() {
       learners: rosterRows.filter((learner) => learner.classId === classId),
     };
   });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
 
   return (
     <main className="workspace-page">
@@ -150,6 +152,14 @@ export default async function TeacherWorkspacePage() {
             <p>Your school administrator needs to assign learning areas and classes to your teacher profile. Once assigned, they will appear here.</p>
           </div>
         )}
+        {classGroups.length > 0 ? (
+          <section style={{ marginTop: "28px" }}>
+            <div className="eyebrow">Teaching tools</div>
+            <h2>Class attendance</h2>
+            <p className="auth-muted">Record daily attendance only for classes assigned to you. School administrators retain full attendance oversight.</p>
+            <AttendanceRegister schoolName={membership.schoolName} today={today} />
+          </section>
+        ) : null}
       </section>
     </main>
   );
