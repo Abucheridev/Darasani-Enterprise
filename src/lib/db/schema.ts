@@ -458,3 +458,31 @@ export const assessmentAttachments = pgTable("assessment_attachments", {
   uploadedBy: uuid("uploaded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("assessment_attachments_assessment_idx").on(table.assessmentId, table.createdAt)]);
+
+
+export const assessmentSubmissions = pgTable("assessment_submissions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  enrollmentId: uuid("enrollment_id").notNull().references(() => studentEnrollments.id, { onDelete: "cascade" }),
+  answerText: text("answer_text"),
+  status: varchar("status", { length: 24 }).notNull().default("submitted"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewNote: varchar("review_note", { length: 1500 }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("assessment_submissions_assessment_student_uidx").on(table.assessmentId, table.studentId),
+  index("assessment_submissions_school_assessment_idx").on(table.schoolId, table.assessmentId, table.submittedAt),
+]);
+
+export const assessmentSubmissionFiles = pgTable("assessment_submission_files", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  submissionId: uuid("submission_id").notNull().references(() => assessmentSubmissions.id, { onDelete: "cascade" }),
+  fileName: varchar("file_name", { length: 255 }).notNull(),
+  contentType: varchar("content_type", { length: 120 }).notNull(),
+  fileSize: integer("file_size").notNull(),
+  fileDataBase64: text("file_data_base64").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("assessment_submission_files_submission_idx").on(table.submissionId, table.createdAt)]);

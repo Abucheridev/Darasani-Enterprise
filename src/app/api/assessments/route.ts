@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import {
-  academicYears, assessmentResults, assessments, classes, classSubjects,
+  academicYears, assessmentResults, assessmentSubmissions, assessments, classes, classSubjects,
   schoolGradeLevels, schoolMemberships, schoolSubjects, schools,
   staffProfiles, studentEnrollments, students,
 } from "@/lib/db/schema";
@@ -274,6 +274,7 @@ export async function POST(request: Request) {
           });
         }
       });
+      await db.update(assessmentSubmissions).set({ status: "marked", updatedAt: new Date() }).where(and(eq(assessmentSubmissions.assessmentId, assessmentId), inArray(assessmentSubmissions.studentId, ids)));
       return NextResponse.json({ success: true, saved: records.length });
     } catch (error) {
       console.error("[assessments] Result save failed", { message: error instanceof Error ? error.message.slice(0, 160) : "Unknown error" });
