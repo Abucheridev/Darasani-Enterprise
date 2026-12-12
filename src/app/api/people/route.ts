@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import {
   academicYears, classes, guardians, schoolGradeLevels,
   schoolMemberships, schools, staffProfiles, studentEnrollments, studentGuardians,
-  students,
+  students, schoolInvitations,
 } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +45,7 @@ export async function GET() {
   const [studentRows, staffRows, grades, years, classRows] = await Promise.all([
     db.select({
       id: students.id,
+      email: students.email,
       admissionNumber: students.admissionNumber,
       fullName: students.fullName,
       dateOfBirth: students.dateOfBirth,
@@ -94,6 +95,49 @@ export async function GET() {
     years,
     classes: classRows,
   }, { headers: { "Cache-Control": "no-store" } });
+}
+
+
+export async function DELETE(request: Request) {
+  const context = await getAdminContext();
+  if ("error" in context) return context.error;
+  let input: { personType?: string; personId?: string };
+  try { input = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  const { personType, personId } = input;
+  if (!personId || !["student", "staff", "guardian"].includes(personType || "")) return NextResponse.json({ error: "Choose a valid person." }, { status: 400 });
+  const db = getDb(), schoolId = context.membership.schoolId;
+  try {
+    if (personType === "student") {
+      const [person] = await db.select({ id: students.id, userId: students.userId }).from(students).where(and(eq(students.id, personId), eq(students.schoolId, schoolId))).limit(1);
+      if (!person) return NextResponse.json({ error: "Learner not found." }, { status: 404 });
+      await db.transaction(async tx => {
+        await tx.update(students).set({ status: "withdrawn", userId: null }).where(eq(students.id, personId));
+        await tx.update(studentEnrollments).set({ status: "withdrawn" }).where(and(eq(studentEnrollments.studentId, personId), eq(studentEnrollments.schoolId, schoolId), eq(studentEnrollments.status, "active")));
+        if (person.userId) await tx.update(schoolMemberships).set({ status: "suspended" }).where(and(eq(schoolMemberships.userId, person.userId), eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.role, "student")));
+        await tx.update(schoolInvitations).set({ revokedAt: new Date() }).where(and(eq(schoolInvitations.personId, personId), eq(schoolInvitations.schoolId, schoolId), isNull(schoolInvitations.acceptedAt)));
+      });
+    } else if (personType === "staff") {
+      const [person] = await db.select({ id: staffProfiles.id, userId: staffProfiles.userId }).from(staffProfiles).where(and(eq(staffProfiles.id, personId), eq(staffProfiles.schoolId, schoolId))).limit(1);
+      if (!person) return NextResponse.json({ error: "Staff record not found." }, { status: 404 });
+      await db.transaction(async tx => {
+        await tx.update(staffProfiles).set({ status: "inactive", userId: null }).where(eq(staffProfiles.id, personId));
+        if (person.userId) await tx.update(schoolMemberships).set({ status: "suspended" }).where(and(eq(schoolMemberships.userId, person.userId), eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.role, "teacher")));
+        await tx.update(schoolInvitations).set({ revokedAt: new Date() }).where(and(eq(schoolInvitations.personId, personId), eq(schoolInvitations.schoolId, schoolId), isNull(schoolInvitations.acceptedAt)));
+      });
+    } else {
+      const [person] = await db.select({ id: guardians.id, userId: guardians.userId }).from(guardians).where(and(eq(guardians.id, personId), eq(guardians.schoolId, schoolId))).limit(1);
+      if (!person) return NextResponse.json({ error: "Guardian not found." }, { status: 404 });
+      await db.transaction(async tx => {
+        await tx.update(schoolInvitations).set({ revokedAt: new Date() }).where(and(eq(schoolInvitations.personId, personId), eq(schoolInvitations.schoolId, schoolId), isNull(schoolInvitations.acceptedAt)));
+        if (person.userId) await tx.update(schoolMemberships).set({ status: "suspended" }).where(and(eq(schoolMemberships.userId, person.userId), eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.role, "parent")));
+        await tx.delete(guardians).where(and(eq(guardians.id, personId), eq(guardians.schoolId, schoolId)));
+      });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[people] Removal failed", { message: error instanceof Error ? error.message.slice(0, 160) : "Unknown error" });
+    return NextResponse.json({ error: "Could not remove this person. Check whether related records still require them." }, { status: 409 });
+  }
 }
 
 export async function POST(request: Request) {
