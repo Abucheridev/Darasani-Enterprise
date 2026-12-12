@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       await db.insert(assessmentAttachments).values({
         schoolId: membership.schoolId,
         assessmentId,
-        fileName: file.name.replace(/[\\r\\n"]/g, "_").slice(0, 255),
+        fileName: file.name.replace(/[\r\n"]/g, "_").slice(0, 255),
         contentType: file.type,
         fileSize: file.size,
         fileDataBase64: bytes.toString("base64"),
