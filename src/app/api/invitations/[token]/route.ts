@@ -41,7 +41,7 @@ export async function POST(_request:Request,{params}:Params){
    const [p]=await tx.update(guardians).set({userId:session.user.id}).where(and(eq(guardians.id,invite.personId),eq(guardians.schoolId,invite.schoolId))).returning({id:guardians.id});
    if(!p)throw new Error("PERSON_MISSING");
   }
-  await tx.insert(schoolMemberships).values({schoolId:invite.schoolId,userId:session.user.id,role:invite.role as "student"|"teacher"|"parent",status:"active"}).onConflictDoNothing();
+  await tx.insert(schoolMemberships).values({schoolId:invite.schoolId,userId:session.user.id,role:invite.role as "student"|"teacher"|"parent",status:"active"}).onConflictDoUpdate({target:[schoolMemberships.schoolId,schoolMemberships.userId,schoolMemberships.role],set:{status:"active"}});
   await tx.update(schoolInvitations).set({acceptedAt:new Date()}).where(eq(schoolInvitations.id,invite.id));
  });return NextResponse.json({success:true,redirectTo:invite.role==="parent"?"/parent":"/dashboard"});}
  catch{return NextResponse.json({error:"Could not activate this school account. It may already be linked; contact your school administrator."},{status:400});}
