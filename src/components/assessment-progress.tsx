@@ -6,6 +6,16 @@ import {
 } from "@/lib/db/schema";
 
 type LearnerRef = { id: string; name: string; admissionNumber: string };
+function safeDescription(value: string) {
+  const allowed = ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h3", "blockquote", "div"];
+  return value
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*\/?\s*([a-z0-9]+)(?:\s+[^>]*)?>/gi, (tag, name: string) =>
+      allowed.includes(name.toLowerCase())
+        ? (tag.trim().startsWith("</") ? "</" + name.toLowerCase() + ">" : "<" + name.toLowerCase() + ">")
+        : "");
+}
+
 type ProgressRow = {
   studentId: string;
   assessmentId: string;
@@ -105,7 +115,7 @@ export default async function AssessmentProgress({
         <div className="assessment-progress-learner-heading"><strong>{learner.name}</strong><span>{learner.admissionNumber}</span></div>
         {items.length ? <div className="assessment-progress-list">
           {items.map(item => <div className="assessment-progress-item" key={item.assessmentId}>
-            <div><strong>{item.title}</strong><p>{item.grade} {item.className}{item.stream ? " · " + item.stream : ""} · {item.subject}</p><small>{item.type} · {item.totalMarks} marks{item.dueDate ? " · Due " + item.dueDate : ""}</small>{item.description ? <div className="assessment-progress-description" dangerouslySetInnerHTML={{ __html: item.description.replace(/<\\/?(?!p\\b|br\\b|strong\\b|b\\b|em\\b|i\\b|u\\b|ul\\b|ol\\b|li\\b|h3\\b|blockquote\\b|div\\b)[^>]*>/gi, "").replace(/\\s+on[a-z]+\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)/gi, "") }} /> : null}
+            <div><strong>{item.title}</strong><p>{item.grade} {item.className}{item.stream ? " · " + item.stream : ""} · {item.subject}</p><small>{item.type} · {item.totalMarks} marks{item.dueDate ? " · Due " + item.dueDate : ""}</small>{item.description ? <div className="assessment-progress-description" dangerouslySetInnerHTML={{ __html: safeDescription(item.description) }} /> : null}
             {(attachmentsByAssessment.get(item.assessmentId) ?? []).length ? <div className="assessment-progress-attachments"><strong>Attachments</strong>{(attachmentsByAssessment.get(item.assessmentId) ?? []).map(file => <a key={file.id} href={"/api/assessments/attachments/" + file.id} target="_blank" rel="noreferrer">📎 {file.fileName} · {(file.fileSize / 1024).toFixed(0)} KB</a>)}</div> : null}</div>
             <div className="assessment-progress-mark">{item.marksAwarded === null ? <span>Awaiting mark</span> : <><strong>{item.marksAwarded}/{item.totalMarks}</strong><span>{Math.round(item.marksAwarded / item.totalMarks * 100)}%</span></>}</div>
             {item.feedback ? <p className="assessment-progress-feedback"><strong>Teacher feedback:</strong> {item.feedback}</p> : null}
