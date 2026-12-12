@@ -64,7 +64,8 @@ export default async function AssessmentProgress({
     marksAwarded: assessmentResults.marksAwarded,
     feedback: assessmentResults.feedback,
     submissionStatus: assessmentSubmissions.status,
-    submissionNote: assessmentSubmissions.reviewNote,\n    submissionAnswer: assessmentSubmissions.answerText,
+    submissionNote: assessmentSubmissions.reviewNote,
+    submissionAnswer: assessmentSubmissions.answerText,
   }).from(studentEnrollments)
     .innerJoin(students, eq(studentEnrollments.studentId, students.id))
     .innerJoin(assessments, and(
