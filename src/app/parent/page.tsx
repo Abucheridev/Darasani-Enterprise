@@ -1,12 +1,19 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { academicYears, classes, guardians, schoolMemberships, schools, studentEnrollments, studentGuardians, students, schoolGradeLevels } from "@/lib/db/schema";
+import { academicYears, classes, guardians, schoolMemberships, schools, studentEnrollments, studentGuardians, students, schoolGradeLevels, studentAttendance } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 
 export const dynamic = "force-dynamic";
+
+const statusLabels: Record<string, string> = {
+  present: "Present",
+  absent: "Absent",
+  late: "Late",
+  excused: "Excused",
+};
 
 export default async function ParentHome() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -29,5 +36,63 @@ export default async function ParentHome() {
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .leftJoin(academicYears, eq(academicYears.id, studentEnrollments.academicYearId))
     .where(inArray(studentGuardians.guardianId, linked.map(g => g.guardianId))) : [];
-  return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Parent workspace</div><h1>Welcome, {session.user.name}</h1><p className="auth-muted">Your linked learner records.</p>{memberships.map(s => <h2 key={s.schoolId}>{s.schoolName}</h2>)}{childRows.length ? childRows.map(child => <article className="admin-stat-card" key={child.id} style={{ marginBottom: 12 }}><strong>{child.name}</strong><p>{child.admission} · {child.grade ?? "Grade pending"} · {child.className ?? "Class pending"} · {child.year ?? "Year pending"}</p><small>Attendance and academic reporting will appear here as those modules are released.</small></article>) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}</section></main>;
+
+  const childIds = [...new Set(childRows.map(child => child.id))];
+  const attendanceRows = childIds.length ? await db.select({
+    studentId: studentAttendance.studentId,
+    date: studentAttendance.attendanceDate,
+    status: studentAttendance.status,
+    note: studentAttendance.note,
+    className: classes.name,
+  }).from(studentAttendance)
+    .innerJoin(studentGuardians, and(
+      eq(studentGuardians.studentId, studentAttendance.studentId),
+      inArray(studentGuardians.guardianId, linked.map(g => g.guardianId)),
+    ))
+    .innerJoin(classes, eq(classes.id, studentAttendance.classId))
+    .where(and(
+      inArray(studentAttendance.studentId, childIds),
+      inArray(studentAttendance.schoolId, schoolIds),
+    ))
+    .orderBy(desc(studentAttendance.attendanceDate))
+    .limit(Math.min(childIds.length * 30, 300)) : [];
+
+  const attendanceByChild = new Map<string, typeof attendanceRows>();
+  for (const record of attendanceRows) {
+    const current = attendanceByChild.get(record.studentId) ?? [];
+    if (current.length < 10) current.push(record);
+    attendanceByChild.set(record.studentId, current);
+  }
+
+  return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Parent workspace</div><h1>Welcome, {session.user.name}</h1><p className="auth-muted">Your linked learner records and attendance updates.</p>{memberships.map(s => <h2 key={s.schoolId}>{s.schoolName}</h2>)}{childRows.length ? childRows.map(child => {
+    const records = attendanceByChild.get(child.id) ?? [];
+    const counts = records.reduce((total, record) => {
+      total[record.status] = (total[record.status] ?? 0) + 1;
+      return total;
+    }, {} as Record<string, number>);
+    return <article className="admin-stat-card" key={child.id} style={{ marginBottom: 16 }}>
+      <strong>{child.name}</strong>
+      <p>{child.admission} · {child.grade ?? "Grade pending"} · {child.className ?? "Class pending"} · {child.year ?? "Year pending"}</p>
+      <div style={{ marginTop: 16 }}>
+        <strong>Attendance</strong>
+        {records.length ? <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "10px 0" }}>
+            {(["present", "absent", "late", "excused"] as const).map(status => <span key={status}><small>{statusLabels[status]}: </small><strong>{counts[status] ?? 0}</strong></span>)}
+          </div>
+          <p className="auth-muted">Most recent attendance records</p>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+              <thead><tr><th style={{ padding: "8px 6px" }}>Date</th><th style={{ padding: "8px 6px" }}>Class</th><th style={{ padding: "8px 6px" }}>Status</th><th style={{ padding: "8px 6px" }}>Note</th></tr></thead>
+              <tbody>{records.map((record, index) => <tr key={record.date + "-" + index}>
+                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(record.date + "T00:00:00Z"))}</td>
+                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{record.className}</td>
+                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{statusLabels[record.status] ?? record.status}</td>
+                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{record.note || "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </> : <p className="auth-muted">No attendance records have been published for this learner yet. Once the school records attendance, updates will appear here.</p>}
+      </div>
+    </article>;
+  }) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}</section></main>;
 }
