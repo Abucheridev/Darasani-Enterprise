@@ -46,14 +46,13 @@ async function getContext() {
 
 function sanitizeRichText(value: string) {
   return value.slice(0, 12000)
-    .replace(/<\\s*(script|style)[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi, "")
-    .replace(/<!--([\\s\\S]*?)-->/g, "")
-    .replace(/<\\/?([a-z0-9]+)(?:\\s+[^>]*)?>/gi, (tag, name: string) => {
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<!--([\s\S]*?)-->/g, "")
+    .replace(/<\/?([a-z0-9]+)(?:\s+[^>]*)?>/gi, (tag, name: string) => {
       const allowed = ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h3", "blockquote", "div"];
-      return allowed.includes(name.toLowerCase()) ? (tag.startsWith("</") ? "</" + name.toLowerCase() + ">" : "<" + name.toLowerCase() + (name.toLowerCase() === "br" ? ">" : ">")) : "";
+      return allowed.includes(name.toLowerCase()) ? (tag.startsWith("</") ? "</" + name.toLowerCase() + ">" : "<" + name.toLowerCase() + ">") : "";
     });
 }
-
 function validDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
