@@ -74,7 +74,7 @@ export default async function TeacherWorkspacePage() {
           <div><span>Account role</span><strong>Teacher</strong></div>
           <div><span>Staff number</span><strong>{profile?.staffNumber || "Profile pending"}</strong></div>
         </div>
-        {profile?.department || profile?.jobTitle ? (
+        {profile && (profile.department || profile.jobTitle) ? (
           <p className="auth-muted">{[profile.jobTitle, profile.department].filter(Boolean).join(" · ")}</p>
         ) : null}
         <div className="workspace-notice">
