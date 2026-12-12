@@ -1,5 +1,4 @@
 import { index, pgTable, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
-import { schools } from "./schema";
 export const schoolInvitations = pgTable("school_invitations", {
   id: uuid("id").defaultRandom().primaryKey(),
   schoolId: uuid("school_id").notNull(),
