@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 import AttendanceRegister from "@/components/attendance-register";
+import AssessmentManager from "@/components/assessment-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -153,12 +154,20 @@ export default async function TeacherWorkspacePage() {
           </div>
         )}
         {classGroups.length > 0 ? (
-          <section style={{ marginTop: "28px" }}>
-            <div className="eyebrow">Teaching tools</div>
-            <h2>Class attendance</h2>
-            <p className="auth-muted">Record daily attendance only for classes assigned to you. School administrators retain full attendance oversight.</p>
-            <AttendanceRegister schoolName={membership.schoolName} today={today} />
-          </section>
+          <>
+            <section style={{ marginTop: "28px" }}>
+              <div className="eyebrow">Teaching tools</div>
+              <h2>Class attendance</h2>
+              <p className="auth-muted">Record daily attendance only for classes assigned to you. School administrators retain full attendance oversight.</p>
+              <AttendanceRegister schoolName={membership.schoolName} today={today} />
+            </section>
+            <section style={{ marginTop: "34px" }}>
+              <div className="eyebrow">Teaching & assessment</div>
+              <h2>Assignments, tests & results</h2>
+              <p className="auth-muted">Create work for your allocated subjects, publish it to learners, and record marks and feedback.</p>
+              <AssessmentManager schoolName={membership.schoolName} />
+            </section>
+          </>
         ) : null}
       </section>
     </main>
