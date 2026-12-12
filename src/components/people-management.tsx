@@ -25,6 +25,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [generatedLink, setGeneratedLink] = useState("");
   const currentYear = years.find((year) => year.isCurrent) ?? years[0];
   const [academicYearId, setAcademicYearId] = useState(currentYear?.id ?? "");
   const [gradeLevelId, setGradeLevelId] = useState(grades[0]?.id ?? "");
@@ -72,7 +73,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
   }
 
   async function createStudent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(""); setNotice("");
+    event.preventDefault(); setError(""); setNotice(""); setGeneratedLink("");
     if (!academicYearId || !gradeLevelId || !availableClasses.length) {
       setError("Learner registration needs an academic year, an enabled grade and at least one class for that grade. Open Academic administration to complete the setup, then return here.");
       return;
@@ -98,13 +99,21 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
       }]);
       setStudentName(""); setAdmissionNumber(""); setDateOfBirth(""); setStudentEmail("");
       setGuardianName(""); setGuardianPhone(""); setGuardianEmail("");
-      setNotice("Learner record created and enrolled successfully.");
+      if (studentEmail) {
+        try {
+          const inviteResponse = await fetch("/api/school-invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personType: "student", personId: data.student.id }), signal: AbortSignal.timeout(30000) });
+          const inviteData = await inviteResponse.json();
+          if (!inviteResponse.ok) throw new Error(inviteData.error || "Invitation could not be generated.");
+          setGeneratedLink(inviteData.invitationUrl);
+          setNotice("Learner registered. Copy the generated invitation link and share it with the learner.");
+        } catch (inviteError) { setNotice("Learner registered, but invitation generation failed: " + (inviteError instanceof Error ? inviteError.message : "Please retry from invitations.")); }
+      } else setNotice("Learner record created and enrolled. Add an email address to generate a portal invitation.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create learner."); }
     finally { setBusy(false); }
   }
 
   async function createStaff(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); setBusy(true); setError(""); setNotice(""); setGeneratedLink("");
     try {
       const data = await save({
         action: "create_staff", staffNumber, fullName: staffName, category,
@@ -112,7 +121,15 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
       });
       setStaff((items) => [...items, data.staff]);
       setStaffNumber(""); setStaffName(""); setStaffEmail(""); setStaffPhone(""); setJobTitle(""); setDepartment("");
-      setNotice("Staff record created successfully. Portal access can be issued separately.");
+      if (staffEmail && category === "teaching") {
+        try {
+          const inviteResponse = await fetch("/api/school-invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personType: "staff", personId: data.staff.id }), signal: AbortSignal.timeout(30000) });
+          const inviteData = await inviteResponse.json();
+          if (!inviteResponse.ok) throw new Error(inviteData.error || "Invitation could not be generated.");
+          setGeneratedLink(inviteData.invitationUrl);
+          setNotice("Staff record created. Copy the generated invitation link and share it with the teacher.");
+        } catch (inviteError) { setNotice("Staff record created, but invitation generation failed: " + (inviteError instanceof Error ? inviteError.message : "Please retry from invitations.")); }
+      } else setNotice("Staff record created. Teaching staff with an email address can receive a portal invitation.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not add staff member."); }
     finally { setBusy(false); }
   }
@@ -130,6 +147,7 @@ export default function PeopleManagement({ initialStudents, initialStaff, grades
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-success" role="status">{notice}</p>}
+      {generatedLink && <div className="workspace-notice"><strong>Generated invitation link</strong><p>Valid for seven days and can be used once. Share it privately.</p><input readOnly value={generatedLink} aria-label="Generated invitation link" /><button type="button" className="primary-button" onClick={() => navigator.clipboard.writeText(generatedLink).then(() => setNotice("Invitation link copied. Share it privately."))}>Copy invitation link</button></div>}
       {tab === "students" ? (
         <div className="people-columns">
           <form className="admin-form-panel" onSubmit={createStudent}>
