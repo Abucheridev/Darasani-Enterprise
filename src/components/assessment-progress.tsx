@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import {
-  assessmentResults, assessments, classes, schoolGradeLevels,
+  assessmentAttachments, assessmentResults, assessments, classes, schoolGradeLevels,
   schoolSubjects, studentEnrollments, students,
 } from "@/lib/db/schema";
 
@@ -75,6 +75,19 @@ export default async function AssessmentProgress({
     return <section className="assessment-progress"><div className="eyebrow">Learning progress</div><h2>Published assignments & results</h2><p className="auth-muted">Assessment records will appear here once the school database update is applied.</p></section>;
   }
 
+  const attachmentRows = rows.length ? await getDb().select({
+    id: assessmentAttachments.id,
+    assessmentId: assessmentAttachments.assessmentId,
+    fileName: assessmentAttachments.fileName,
+    fileSize: assessmentAttachments.fileSize,
+  }).from(assessmentAttachments).where(inArray(assessmentAttachments.assessmentId, [...new Set(rows.map(row => row.assessmentId))])) : [];
+  const attachmentsByAssessment = new Map<string, typeof attachmentRows>();
+  for (const file of attachmentRows) {
+    const current = attachmentsByAssessment.get(file.assessmentId) ?? [];
+    current.push(file);
+    attachmentsByAssessment.set(file.assessmentId, current);
+  }
+
   const rowsByStudent = new Map<string, typeof rows>();
   for (const row of rows) {
     const current = rowsByStudent.get(row.studentId) ?? [];
@@ -92,7 +105,8 @@ export default async function AssessmentProgress({
         <div className="assessment-progress-learner-heading"><strong>{learner.name}</strong><span>{learner.admissionNumber}</span></div>
         {items.length ? <div className="assessment-progress-list">
           {items.map(item => <div className="assessment-progress-item" key={item.assessmentId}>
-            <div><strong>{item.title}</strong><p>{item.grade} {item.className}{item.stream ? " · " + item.stream : ""} · {item.subject}</p><small>{item.type} · {item.totalMarks} marks{item.dueDate ? " · Due " + item.dueDate : ""}</small>{item.description ? <p className="assessment-progress-description">{item.description}</p> : null}</div>
+            <div><strong>{item.title}</strong><p>{item.grade} {item.className}{item.stream ? " · " + item.stream : ""} · {item.subject}</p><small>{item.type} · {item.totalMarks} marks{item.dueDate ? " · Due " + item.dueDate : ""}</small>{item.description ? <div className="assessment-progress-description" dangerouslySetInnerHTML={{ __html: item.description.replace(/<\\/?(?!p\\b|br\\b|strong\\b|b\\b|em\\b|i\\b|u\\b|ul\\b|ol\\b|li\\b|h3\\b|blockquote\\b|div\\b)[^>]*>/gi, "").replace(/\\s+on[a-z]+\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)/gi, "") }} /> : null}
+            {(attachmentsByAssessment.get(item.assessmentId) ?? []).length ? <div className="assessment-progress-attachments"><strong>Attachments</strong>{(attachmentsByAssessment.get(item.assessmentId) ?? []).map(file => <a key={file.id} href={"/api/assessments/attachments/" + file.id} target="_blank" rel="noreferrer">📎 {file.fileName} · {(file.fileSize / 1024).toFixed(0)} KB</a>)}</div> : null}</div>
             <div className="assessment-progress-mark">{item.marksAwarded === null ? <span>Awaiting mark</span> : <><strong>{item.marksAwarded}/{item.totalMarks}</strong><span>{Math.round(item.marksAwarded / item.totalMarks * 100)}%</span></>}</div>
             {item.feedback ? <p className="assessment-progress-feedback"><strong>Teacher feedback:</strong> {item.feedback}</p> : null}
           </div>)}
