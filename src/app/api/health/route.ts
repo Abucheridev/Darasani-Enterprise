@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const requiredTables = [
   "schools", "users", "school_memberships", "academic_years", "terms",
-  "school_grade_levels", "classes", "students", "guardians", "student_guardians", "parent_invitations", "student_enrollments", "staff_profiles", "auth_sessions", "auth_accounts", "auth_verifications",
+  "school_grade_levels", "classes", "students", "guardians", "student_guardians", "parent_invitations", "student_enrollments", "staff_profiles", "student_attendance", "auth_sessions", "auth_accounts", "auth_verifications",
 ] as const;
 
 function safeDiagnosticMessage(error: unknown): string {
@@ -34,6 +34,7 @@ export async function GET() {
         to_regclass('public.parent_invitations') as parent_invitations,
         to_regclass('public.student_enrollments') as student_enrollments,
         to_regclass('public.staff_profiles') as staff_profiles,
+        to_regclass('public.student_attendance') as student_attendance,
         to_regclass('public.auth_sessions') as auth_sessions,
         to_regclass('public.auth_accounts') as auth_accounts,
         to_regclass('public.auth_verifications') as auth_verifications
