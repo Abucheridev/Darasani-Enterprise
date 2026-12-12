@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, students, staffProfiles, guardians, schoolInvitations } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
+
+export async function GET() {
+ const session=await auth.api.getSession({headers:await headers()}); if(!session)return NextResponse.json({error:"Sign in to continue."},{status:401});
+ const [m]=await getDb().select({schoolId:schoolMemberships.schoolId,role:schoolMemberships.role}).from(schoolMemberships).where(and(eq(schoolMemberships.userId,session.user.id),eq(schoolMemberships.status,"active"))).limit(1);
+ if(!m||m.role!=="school_admin")return NextResponse.json({error:"Only school administrators can view invitations."},{status:403});
+ const invitations=await getDb().select({id:schoolInvitations.id,personType:schoolInvitations.personType,personId:schoolInvitations.personId,email:schoolInvitations.email,expiresAt:schoolInvitations.expiresAt,acceptedAt:schoolInvitations.acceptedAt,revokedAt:schoolInvitations.revokedAt,createdAt:schoolInvitations.createdAt}).from(schoolInvitations).where(eq(schoolInvitations.schoolId,m.schoolId)).orderBy(desc(schoolInvitations.createdAt));
+ return NextResponse.json({invitations},{headers:{"Cache-Control":"no-store"}});
+}
+export async function DELETE(request:Request) {
+ const session=await auth.api.getSession({headers:await headers()}); if(!session)return NextResponse.json({error:"Sign in to continue."},{status:401});
+ const [m]=await getDb().select({schoolId:schoolMemberships.schoolId,role:schoolMemberships.role}).from(schoolMemberships).where(and(eq(schoolMemberships.userId,session.user.id),eq(schoolMemberships.status,"active"))).limit(1);
+ if(!m||m.role!=="school_admin")return NextResponse.json({error:"Only school administrators can revoke invitations."},{status:403});
+ let input:{invitationId?:string};try{input=await request.json();}catch{return NextResponse.json({error:"Invalid request."},{status:400});}
+ if(!input.invitationId)return NextResponse.json({error:"Choose an invitation."},{status:400});
+ const [row]=await getDb().update(schoolInvitations).set({revokedAt:new Date()}).where(and(eq(schoolInvitations.id,input.invitationId),eq(schoolInvitations.schoolId,m.schoolId),isNull(schoolInvitations.acceptedAt),isNull(schoolInvitations.revokedAt))).returning({id:schoolInvitations.id});
+ if(!row)return NextResponse.json({error:"Invitation is already accepted, expired, revoked or unavailable."},{status:409});
+ return NextResponse.json({success:true});
+}
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
