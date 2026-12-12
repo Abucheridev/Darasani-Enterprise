@@ -109,6 +109,8 @@ export async function POST(request: Request) {
     const fullName = optionalText(input.fullName, 160) ?? "";
     const admissionNumber = optionalText(input.admissionNumber, 80) ?? "";
     const dateOfBirth = input.dateOfBirth === "" || input.dateOfBirth == null ? null : input.dateOfBirth;
+    const email = optionalText(input.email, 320)?.toLowerCase() ?? null;
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid learner email address." }, { status: 400 });
     const academicYearId = optionalText(input.academicYearId, 64) ?? "";
     const gradeLevelId = optionalText(input.gradeLevelId, 64) ?? "";
     const classId = optionalText(input.classId, 64) ?? "";
@@ -139,7 +141,7 @@ export async function POST(request: Request) {
     try {
       const created = await db.transaction(async (tx) => {
         const [student] = await tx.insert(students).values({
-          schoolId, admissionNumber, fullName, dateOfBirth,
+          schoolId, admissionNumber, fullName, dateOfBirth, email,
         }).returning({ id: students.id, admissionNumber: students.admissionNumber, fullName: students.fullName, dateOfBirth: students.dateOfBirth, status: students.status });
         await tx.insert(studentEnrollments).values({
           schoolId, studentId: student.id, academicYearId, gradeLevelId, classId,
