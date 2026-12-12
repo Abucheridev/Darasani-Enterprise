@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import AssessmentSubmissionReview from "@/components/assessment-submission-review";
 
 type Allocation = {
   classId: string;
@@ -258,6 +259,7 @@ export default function AssessmentManager({ schoolName }: { schoolName: string }
       {selected ? (
         <section className="assessment-results-section">
           <div className="assessment-section-heading"><div><div className="eyebrow">Learner results</div><h2>{selected.title}</h2><p>{selected.grade} {selected.className} · {selected.subjectName} · Maximum {selected.totalMarks} marks</p></div></div>
+          {selected.status !== "draft" ? <AssessmentSubmissionReview assessmentId={selected.id} /> : null}
           {selected.status === "draft" ? <div className="assessment-publish-row"><p>This assessment is still a draft. Publish it when learners should be able to view the task and any saved results.</p><button type="button" className="primary-button" disabled={busy} onClick={() => void publishAssessment()}>{busy ? "Publishing…" : "Publish assessment"}</button></div> : <p className="form-hint">Published to learners and linked parents. You can continue updating marks and feedback.</p>}
           {learners.length ? (
             <form className="assessment-results-table" onSubmit={saveResults}>
