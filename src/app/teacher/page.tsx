@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import {
   schoolMemberships, schools, staffProfiles, classSubjects, classes,
-  schoolSubjects, schoolGradeLevels, academicYears,
+  schoolSubjects, schoolGradeLevels, academicYears, studentEnrollments, students,
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 
@@ -45,6 +45,8 @@ export default async function TeacherWorkspacePage() {
 
   const allocations = profile ? await db.select({
     id: classSubjects.id,
+    classId: classes.id,
+    academicYearId: classes.academicYearId,
     className: classes.name,
     stream: classes.stream,
     grade: schoolGradeLevels.label,
@@ -60,6 +62,35 @@ export default async function TeacherWorkspacePage() {
       eq(classSubjects.teacherProfileId, profile.id),
     )) : [];
 
+  const classIds = [...new Set(allocations.map((item) => item.classId))];
+  const rosterRows = classIds.length ? await db.select({
+    classId: studentEnrollments.classId,
+    studentId: students.id,
+    fullName: students.fullName,
+    admissionNumber: students.admissionNumber,
+  }).from(studentEnrollments)
+    .innerJoin(students, eq(studentEnrollments.studentId, students.id))
+    .where(and(
+      eq(studentEnrollments.schoolId, membership.schoolId),
+      inArray(studentEnrollments.classId, classIds),
+      eq(studentEnrollments.status, "active"),
+      eq(students.status, "active"),
+    )).orderBy(asc(students.fullName)) : [];
+
+  const classGroups = classIds.map((classId) => {
+    const assigned = allocations.filter((item) => item.classId === classId);
+    const first = assigned[0];
+    return {
+      id: classId,
+      name: first.className,
+      stream: first.stream,
+      grade: first.grade,
+      year: first.academicYear,
+      subjects: [...new Set(assigned.map((item) => item.subject))],
+      learners: rosterRows.filter((learner) => learner.classId === classId),
+    };
+  });
+
   return (
     <main className="workspace-page">
       <header className="workspace-header">
@@ -73,25 +104,44 @@ export default async function TeacherWorkspacePage() {
         <div className="workspace-status">
           <div><span>Account role</span><strong>Teacher</strong></div>
           <div><span>Staff number</span><strong>{profile?.staffNumber || "Profile pending"}</strong></div>
+          <div><span>Assigned classes</span><strong>{classGroups.length}</strong></div>
         </div>
         {profile && (profile.department || profile.jobTitle) ? (
           <p className="auth-muted">{[profile.jobTitle, profile.department].filter(Boolean).join(" · ")}</p>
         ) : null}
         <div className="workspace-notice">
-          <strong>Your assigned classes and learning areas</strong>
-          <p>These are the class and subject allocations currently linked to your staff profile by the school administrator.</p>
+          <strong>My classes and learners</strong>
+          <p>Only classes and learning areas assigned to your teacher profile by the school administrator appear here. Learner lists are read-only.</p>
         </div>
-        {allocations.length ? (
+        {classGroups.length ? (
           <div className="admin-overview">
-            {allocations.map((item) => (
-              <div className="admin-module-card" key={item.id}>
-                <span className="module-icon">↗</span>
-                <div>
-                  <strong>{item.subject}</strong>
-                  <p>{item.grade} · {item.className}{item.stream ? " · " + item.stream : ""}</p>
-                  <small>{item.academicYear}</small>
+            {classGroups.map((group) => (
+              <section className="admin-module-card" key={group.id}>
+                <span className="module-icon">▤</span>
+                <div style={{ width: "100%" }}>
+                  <strong>{group.grade} · {group.name}{group.stream ? " · " + group.stream : ""}</strong>
+                  <p>{group.subjects.join(" · ")}</p>
+                  <small>{group.year} · {group.learners.length} active learners</small>
+                  {group.learners.length ? (
+                    <details style={{ marginTop: "12px" }}>
+                      <summary style={{ cursor: "pointer", fontWeight: 600 }}>View class register</summary>
+                      <div style={{ overflowX: "auto", marginTop: "10px" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                          <thead><tr><th style={{ padding: "8px 6px" }}>Learner</th><th style={{ padding: "8px 6px" }}>Admission no.</th></tr></thead>
+                          <tbody>
+                            {group.learners.map((learner) => (
+                              <tr key={learner.studentId}>
+                                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.fullName}</td>
+                                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.admissionNumber}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </details>
+                  ) : <p className="auth-muted">No active learners are enrolled in this class yet.</p>}
                 </div>
-              </div>
+              </section>
             ))}
           </div>
         ) : (
