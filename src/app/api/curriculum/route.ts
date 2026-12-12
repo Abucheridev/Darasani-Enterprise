@@ -61,7 +61,9 @@ export async function POST(request: Request) {
     const [grade] = await db.select({ id: schoolGradeLevels.id, grade: schoolGradeLevels.grade }).from(schoolGradeLevels)
       .where(and(eq(schoolGradeLevels.id, gradeLevelId), eq(schoolGradeLevels.schoolId, schoolId), eq(schoolGradeLevels.enabled, true))).limit(1);
     if (!grade) return NextResponse.json({ error: "Choose a grade offered by this school." }, { status: 400 });
-    if (grade.grade < 10 && pathway) return NextResponse.json({ error: "Pathways are only used for Senior School (Grades 10–12)." }, { status: 400 });
+    const allowedPathways = ["STEM", "Social Sciences", "Arts & Sports Science"];
+    if (pathway && (grade.grade < 10 || !allowedPathways.includes(pathway)))
+      return NextResponse.json({ error: "Choose a valid Senior School pathway for Grades 10–12." }, { status: 400 });
     try {
       const [subject] = await db.insert(schoolSubjects).values({ schoolId, gradeLevelId, name, category, pathway: pathway || null }).returning();
       return NextResponse.json({ success: true, subject }, { status: 201 });
