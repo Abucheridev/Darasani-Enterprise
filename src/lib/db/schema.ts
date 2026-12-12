@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 export { staffInvitations } from "./staff-invitations";
+export { schoolInvitations } from "./school-invitations";
 
 export const schoolTypeEnum = pgEnum("school_type", [
   "public",
@@ -250,6 +251,8 @@ export const students = pgTable(
     schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
     admissionNumber: varchar("admission_number", { length: 80 }).notNull(),
     fullName: varchar("full_name", { length: 160 }).notNull(),
+    email: varchar("email", { length: 320 }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     dateOfBirth: date("date_of_birth"),
     status: studentStatusEnum("status").notNull().default("active"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
