@@ -52,9 +52,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ att
   if (membership.role === "parent" && file.status === "published") {
     const parentRows = await db.select({ id: guardians.id }).from(guardians)
       .where(and(eq(guardians.userId, session.user.id), eq(guardians.schoolId, membership.schoolId)));
-    if (parentRows.length) {
+    for (const parent of parentRows) {
       const childRows = await db.select({ studentId: studentGuardians.studentId }).from(studentGuardians)
-        .where(and(eq(studentGuardians.schoolId, membership.schoolId), eq(studentGuardians.guardianId, parentRows[0].id)));
+        .where(and(eq(studentGuardians.schoolId, membership.schoolId), eq(studentGuardians.guardianId, parent.id)));
       for (const child of childRows) {
         const [enrollment] = await db.select({ id: studentEnrollments.id }).from(studentEnrollments).where(and(
           eq(studentEnrollments.studentId, child.studentId), eq(studentEnrollments.schoolId, membership.schoolId),
@@ -63,6 +63,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ att
         )).limit(1);
         if (enrollment) { allowed = true; break; }
       }
+      if (allowed) break;
     }
   }
   if (!allowed) return NextResponse.json({ error: "You do not have permission to access this attachment." }, { status: 403 });
