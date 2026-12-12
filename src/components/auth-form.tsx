@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { studentLoginEmail } from "@/lib/student-identity";
 
 const roles = [
   {
@@ -70,11 +71,16 @@ export default function AuthForm() {
     event.preventDefault();
     setError("");
 
-    const email = identifier.trim().toLowerCase();
-    if (!email.includes("@")) {
-      setError("Phone-number sign-in is not enabled yet. Please use the email address linked to your account.");
+    const normalizedIdentifier = identifier.trim().toLowerCase();
+    if (selectedRole === "student" && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(normalizedIdentifier)) {
+      setError("Enter the username provided by your school (3–32 letters, numbers, dots, underscores or hyphens).");
       return;
     }
+    if (selectedRole !== "student" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedIdentifier)) {
+      setError("Enter the email address linked to your account.");
+      return;
+    }
+    const email = selectedRole === "student" ? studentLoginEmail(normalizedIdentifier) : normalizedIdentifier;
 
     setBusy(true);
     try {
@@ -103,7 +109,7 @@ export default function AuthForm() {
         if (result.error) {
           throw new Error(result.error.message || "Email or password is incorrect.");
         }
-        router.push("/dashboard");
+        router.push(selectedRole === "student" ? "/student" : "/dashboard");
       }
       router.refresh();
     } catch (err) {
@@ -207,18 +213,18 @@ export default function AuthForm() {
                   </label>
                 )}
                 <label>
-                  Email or phone number
+                  {selectedRole === "student" ? "Student username" : "Email address"}
                   <input
                     type="text"
-                    inputMode="email"
+                    inputMode={selectedRole === "student" ? "text" : "email"}
                     autoComplete="username"
                     required
                     maxLength={320}
                     value={identifier}
                     onChange={(event) => setIdentifier(event.target.value)}
-                    placeholder="Enter your email address"
+                    placeholder={selectedRole === "student" ? "Enter your school-issued username" : "Enter your email address"}
                   />
-                  <small className="auth-field-hint">Use the email address linked to your account. Phone sign-in is not enabled yet.</small>
+                  <small className="auth-field-hint">{selectedRole === "student" ? "Use the username given to you by your school." : "Use the email address linked to your account."}</small>
                 </label>
                 <label>
                   Password
