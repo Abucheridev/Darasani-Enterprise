@@ -353,3 +353,24 @@ export const parentInvitations = pgTable(
     index("parent_invitations_school_guardian_idx").on(table.schoolId, table.guardianId),
   ],
 );
+
+
+export const attendanceStatusEnum = pgEnum("attendance_status", ["present", "absent", "late", "excused"]);
+
+export const studentAttendance = pgTable("student_attendance", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  enrollmentId: uuid("enrollment_id").notNull().references(() => studentEnrollments.id, { onDelete: "cascade" }),
+  classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+  attendanceDate: date("attendance_date").notNull(),
+  status: attendanceStatusEnum("status").notNull(),
+  note: varchar("note", { length: 500 }),
+  markedBy: uuid("marked_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("student_attendance_student_date_uidx").on(table.studentId, table.attendanceDate),
+  index("student_attendance_school_date_idx").on(table.schoolId, table.attendanceDate),
+  index("student_attendance_class_date_idx").on(table.classId, table.attendanceDate),
+]);
