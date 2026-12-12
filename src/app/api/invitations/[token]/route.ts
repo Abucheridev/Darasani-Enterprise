@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
+import { studentLoginEmail } from "@/lib/student-identity";
 import { schoolInvitations, schools, students, staffProfiles, guardians, schoolMemberships } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ type Params={params:Promise<{token:string}>};
 async function findInvite(token:string){
  if(!/^[A-Za-z0-9_-]{30,100}$/.test(token)) return null;
  const hash=createHash("sha256").update(token).digest("hex");
- const [row]=await getDb().select({id:schoolInvitations.id,schoolId:schoolInvitations.schoolId,personType:schoolInvitations.personType,personId:schoolInvitations.personId,role:schoolInvitations.role,email:schoolInvitations.email,expiresAt:schoolInvitations.expiresAt,schoolName:schools.name})
+ const [row]=await getDb().select({id:schoolInvitations.id,schoolId:schoolInvitations.schoolId,personType:schoolInvitations.personType,personId:schoolInvitations.personId,role:schoolInvitations.role,email:schoolInvitations.email,username:schoolInvitations.username,expiresAt:schoolInvitations.expiresAt,schoolName:schools.name})
  .from(schoolInvitations).innerJoin(schools,eq(schools.id,schoolInvitations.schoolId))
  .where(and(eq(schoolInvitations.tokenHash,hash),isNull(schoolInvitations.acceptedAt),isNull(schoolInvitations.revokedAt),gt(schoolInvitations.expiresAt,new Date()))).limit(1);
  if(!row) return null;
@@ -21,11 +22,14 @@ async function findInvite(token:string){
  if(row.personType==="guardian"){const [p]=await getDb().select({name:guardians.fullName}).from(guardians).where(and(eq(guardians.id,row.personId),eq(guardians.schoolId,row.schoolId))).limit(1);fullName=p?.name||"";}
  return fullName?{...row,fullName}:null;
 }
-export async function GET(_request:Request,{params}:Params){const {token}=await params;const row=await findInvite(token);if(!row)return NextResponse.json({error:"This invitation is invalid, expired, revoked or already used. Ask your school for a new link."},{status:404});return NextResponse.json({email:row.email,fullName:row.fullName,schoolName:row.schoolName,role:row.role,expiresAt:row.expiresAt});}
+export async function GET(_request:Request,{params}:Params){const {token}=await params;const row=await findInvite(token);if(!row)return NextResponse.json({error:"This invitation is invalid, expired, revoked or already used. Ask your school for a new link."},{status:404});return NextResponse.json({email:row.email,username:row.username,fullName:row.fullName,schoolName:row.schoolName,role:row.role,expiresAt:row.expiresAt});}
 export async function POST(_request:Request,{params}:Params){
  const session=await auth.api.getSession({headers:await headers()});if(!session)return NextResponse.json({error:"Create your account or sign in first."},{status:401});
  const {token}=await params;const invite=await findInvite(token);
- if(!invite || invite.email.toLowerCase()!==session.user.email.toLowerCase())return NextResponse.json({error:"This invitation is invalid, expired, already used, or belongs to a different email address."},{status:400});
+ const identityMatches = invite?.personType === "student"
+   ? Boolean(invite.username && session.user.email.toLowerCase() === studentLoginEmail(invite.username))
+   : Boolean(invite?.email && invite.email.toLowerCase() === session.user.email.toLowerCase());
+ if(!invite || !identityMatches)return NextResponse.json({error:"This invitation is invalid, expired, already used, or belongs to a different account."},{status:400});
  const db=getDb();
  try{await db.transaction(async tx=>{
   const hash=createHash("sha256").update(token).digest("hex");
