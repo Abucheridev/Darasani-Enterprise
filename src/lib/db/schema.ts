@@ -374,3 +374,29 @@ export const studentAttendance = pgTable("student_attendance", {
   index("student_attendance_school_date_idx").on(table.schoolId, table.attendanceDate),
   index("student_attendance_class_date_idx").on(table.classId, table.attendanceDate),
 ]);
+
+
+export const schoolSubjects = pgTable("school_subjects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  gradeLevelId: uuid("grade_level_id").notNull().references(() => schoolGradeLevels.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 120 }).notNull(),
+  category: varchar("category", { length: 24 }).notNull().default("core"),
+  pathway: varchar("pathway", { length: 40 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("school_subjects_school_grade_name_uidx").on(table.schoolId, table.gradeLevelId, table.name),
+  index("school_subjects_school_grade_idx").on(table.schoolId, table.gradeLevelId),
+]);
+
+export const classSubjects = pgTable("class_subjects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+  subjectId: uuid("subject_id").notNull().references(() => schoolSubjects.id, { onDelete: "cascade" }),
+  teacherProfileId: uuid("teacher_profile_id").references(() => staffProfiles.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("class_subjects_class_subject_uidx").on(table.classId, table.subjectId),
+  index("class_subjects_school_class_idx").on(table.schoolId, table.classId),
+]);
