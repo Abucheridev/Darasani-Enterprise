@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, schools, academicYears, classes } from "@/lib/db/schema";
@@ -11,21 +11,37 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
+
   const db = getDb();
   const memberships = await db.select({
-    schoolId: schools.id, schoolName: schools.name, schoolStatus: schools.status, role: schoolMemberships.role,
-  }).from(schoolMemberships).innerJoin(schools, eq(schoolMemberships.schoolId, schools.id))
-    .where(eq(schoolMemberships.userId, session.user.id)).limit(1);
+    schoolId: schools.id,
+    schoolName: schools.name,
+    schoolStatus: schools.status,
+    role: schoolMemberships.role,
+  }).from(schoolMemberships)
+    .innerJoin(schools, eq(schoolMemberships.schoolId, schools.id))
+    .where(and(
+      eq(schoolMemberships.userId, session.user.id),
+      eq(schoolMemberships.status, "active"),
+    )).limit(1);
+
   if (memberships.length === 0) redirect("/onboarding");
+
   const membership = memberships[0];
+
+  // Route each authenticated school role to its own workspace.
   if (membership.role === "parent") redirect("/parent");
   if (membership.role === "student") redirect("/student");
+  if (membership.role === "teacher") redirect("/teacher");
+  if (membership.role !== "school_admin") redirect("/onboarding");
+
   const [yearRows, classRows] = await Promise.all([
     db.select({ id: academicYears.id, name: academicYears.name, isCurrent: academicYears.isCurrent })
       .from(academicYears).where(eq(academicYears.schoolId, membership.schoolId)),
     db.select({ id: classes.id }).from(classes).where(eq(classes.schoolId, membership.schoolId)),
   ]);
   const currentYear = yearRows.find((year) => year.isCurrent);
+
   return (
     <main className="workspace-page">
       <header className="workspace-header">
@@ -37,7 +53,7 @@ export default async function DashboardPage() {
         <h1>{membership.schoolName}</h1>
         <p className="auth-muted">Your school administration workspace.</p>
         <div className="workspace-status">
-          <div><span>Account role</span><strong>{membership.role.replace("_", " ")}</strong></div>
+          <div><span>Account role</span><strong>School admin</strong></div>
           <div><span>School review</span><strong>{membership.schoolStatus === "pending" ? "Pending verification" : membership.schoolStatus}</strong></div>
         </div>
         <div className="admin-overview">
