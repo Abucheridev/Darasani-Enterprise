@@ -29,7 +29,7 @@ export default async function PeoplePage() {
 
   const [studentRows, staffRows, grades, years, classRows] = await Promise.all([
     db.select({
-      id: students.id, email: students.email, admissionNumber: students.admissionNumber, fullName: students.fullName,
+      id: students.id, email: students.email, userId: students.userId, admissionNumber: students.admissionNumber, fullName: students.fullName,
       dateOfBirth: students.dateOfBirth, status: students.status,
       gradeLevelId: studentEnrollments.gradeLevelId, grade: schoolGradeLevels.label,
       academicYearId: studentEnrollments.academicYearId, academicYear: academicYears.name,
