@@ -44,6 +44,15 @@ async function getContext() {
   return { userId: session.user.id, membership, teacherProfileId } as const;
 }
 
+function sanitizeRichText(value: string) {
+  return value.slice(0, 12000)
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<!--([\s\S]*?)-->/g, "")
+    .replace(/<\/?([a-z0-9]+)(?:\s+[^>]*)?>/gi, (tag, name: string) => {
+      const allowed = ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h3", "blockquote", "div"];
+      return allowed.includes(name.toLowerCase()) ? (tag.startsWith("</") ? "</" + name.toLowerCase() + ">" : "<" + name.toLowerCase() + ">") : "";
+    });
+}
 function validDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -159,7 +168,7 @@ export async function POST(request: Request) {
     const classId = typeof body.classId === "string" ? body.classId : "";
     const subjectId = typeof body.subjectId === "string" ? body.subjectId : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
-    const description = typeof body.description === "string" ? body.description.trim().slice(0, 3000) : "";
+    const description = typeof body.description === "string" ? sanitizeRichText(body.description) : "";
     const type = typeof body.type === "string" ? body.type : "";
     const totalMarks = Number(body.totalMarks);
     const dueDate = typeof body.dueDate === "string" && body.dueDate ? body.dueDate : null;

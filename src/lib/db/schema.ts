@@ -445,3 +445,16 @@ export const assessmentResults = pgTable("assessment_results", {
   uniqueIndex("assessment_results_assessment_student_uidx").on(table.assessmentId, table.studentId),
   index("assessment_results_school_student_idx").on(table.schoolId, table.studentId),
 ]);
+
+
+export const assessmentAttachments = pgTable("assessment_attachments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
+  fileName: varchar("file_name", { length: 255 }).notNull(),
+  contentType: varchar("content_type", { length: 120 }).notNull(),
+  fileSize: integer("file_size").notNull(),
+  fileDataBase64: text("file_data_base64").notNull(),
+  uploadedBy: uuid("uploaded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("assessment_attachments_assessment_idx").on(table.assessmentId, table.createdAt)]);

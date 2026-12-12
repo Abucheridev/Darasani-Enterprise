@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type Allocation = {
   classId: string;
@@ -52,6 +52,8 @@ export default function AssessmentManager({ schoolName }: { schoolName: string }
   const [allocationKey, setAllocationKey] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const editorRef = useRef<HTMLDivElement>(null);
   const [type, setType] = useState<Assessment["type"]>("assignment");
   const [totalMarks, setTotalMarks] = useState("100");
   const [dueDate, setDueDate] = useState("");
@@ -104,10 +106,20 @@ export default function AssessmentManager({ schoolName }: { schoolName: string }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Assessment could not be created.");
+      if (files.length) {
+        const upload = new FormData();
+        upload.append("assessmentId", data.assessmentId);
+        files.forEach(file => upload.append("files", file));
+        const uploaded = await fetch("/api/assessments/attachments", { method: "POST", body: upload, signal: AbortSignal.timeout(60000) });
+        const uploadData = await uploaded.json();
+        if (!uploaded.ok) throw new Error(uploadData.error || "The draft was created, but its attachments could not be uploaded. Reopen the draft and try again.");
+      }
       setTitle("");
       setDescription("");
+      setFiles([]);
+      if (editorRef.current) editorRef.current.innerHTML = "";
       setDueDate("");
-      setNotice("Assessment saved as a draft. Publish it when it is ready for learners.");
+      setNotice("Assessment saved as a draft" + (files.length ? " with " + files.length + " attachment(s)." : ".") + " Publish it when it is ready for learners.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Assessment could not be created.");
@@ -196,7 +208,26 @@ export default function AssessmentManager({ schoolName }: { schoolName: string }
               </select>
             </label>
             <label>Title<input required maxLength={180} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Fractions practice assignment" /></label>
-            <label>Instructions / description<textarea maxLength={3000} rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Add the task instructions, topics or preparation guidance." /></label>
+            <div className="assessment-editor-field">
+              <label htmlFor="assessment-rich-editor">Instructions / assignment content</label>
+              <div className="assessment-editor-toolbar" role="toolbar" aria-label="Text formatting">
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("bold"); }}>B</button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("italic"); }}><em>I</em></button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("underline"); }}><u>U</u></button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("insertUnorderedList"); }}>• List</button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("insertOrderedList"); }}>1. List</button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("formatBlock", false, "h3"); }}>Heading</button>
+                <button type="button" onClick={() => { editorRef.current?.focus(); document.execCommand("removeFormat"); }}>Clear</button>
+              </div>
+              <div id="assessment-rich-editor" ref={editorRef} className="assessment-rich-editor" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder="Write the assignment instructions, questions, steps and submission guidance…" onInput={() => setDescription(editorRef.current?.innerHTML || "")} />
+              <p className="form-hint">Format text, add headings and lists. Keep the instructions clear and accessible.</p>
+            </div>
+            <div className="assessment-attachment-field">
+              <label htmlFor="assessment-files">Attachments (optional)</label>
+              <input id="assessment-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" onChange={event => setFiles(Array.from(event.target.files || []))} />
+              <p className="form-hint">Attach worksheets, reading materials, images or reference documents. Maximum 3 MB per file.</p>
+              {files.length ? <ul className="assessment-selected-files">{files.map((file, index) => <li key={file.name + index}>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB <button type="button" onClick={() => setFiles(current => current.filter((_, i) => i !== index))}>Remove</button></li>)}</ul> : null}
+            </div>
             <div className="form-two">
               <label>Assessment type<select value={type} onChange={event => setType(event.target.value as Assessment["type"])}><option value="assignment">Assignment</option><option value="quiz">Quiz</option><option value="test">Test</option><option value="exam">Examination</option><option value="project">Project</option></select></label>
               <label>Maximum marks<input required type="number" min="1" max="10000" step="1" value={totalMarks} onChange={event => setTotalMarks(event.target.value)} /></label>
