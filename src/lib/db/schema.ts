@@ -250,6 +250,7 @@ export const students = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
     admissionNumber: varchar("admission_number", { length: 80 }).notNull(),
+    username: varchar("username", { length: 32 }),
     fullName: varchar("full_name", { length: 160 }).notNull(),
     email: varchar("email", { length: 320 }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
@@ -260,6 +261,7 @@ export const students = pgTable(
   },
   (table) => [
     uniqueIndex("students_school_admission_uidx").on(table.schoolId, table.admissionNumber),
+    uniqueIndex("students_username_uidx").on(table.username),
     index("students_school_name_idx").on(table.schoolId, table.fullName),
   ],
 );
