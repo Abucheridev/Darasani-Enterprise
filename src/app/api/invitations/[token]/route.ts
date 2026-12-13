@@ -17,7 +17,8 @@ async function findInvite(token:string){
  .where(and(eq(schoolInvitations.tokenHash,hash),isNull(schoolInvitations.acceptedAt),isNull(schoolInvitations.revokedAt),gt(schoolInvitations.expiresAt,new Date()))).limit(1);
  if(!row) return null;
  let fullName="";
- let linkedUserId: string | null = null;\n if(row.personType==="student"){const [p]=await getDb().select({name:students.fullName,userId:students.userId}).from(students).where(and(eq(students.id,row.personId),eq(students.schoolId,row.schoolId))).limit(1);fullName=p?.name||"";linkedUserId=p?.userId||null;}
+ let linkedUserId: string | null = null;
+ if(row.personType==="student"){const [p]=await getDb().select({name:students.fullName,userId:students.userId}).from(students).where(and(eq(students.id,row.personId),eq(students.schoolId,row.schoolId))).limit(1);fullName=p?.name||"";linkedUserId=p?.userId||null;}
  if(row.personType==="staff"){const [p]=await getDb().select({name:staffProfiles.fullName,userId:staffProfiles.userId}).from(staffProfiles).where(and(eq(staffProfiles.id,row.personId),eq(staffProfiles.schoolId,row.schoolId))).limit(1);fullName=p?.name||"";linkedUserId=p?.userId||null;}
  if(row.personType==="guardian"){const [p]=await getDb().select({name:guardians.fullName,userId:guardians.userId}).from(guardians).where(and(eq(guardians.id,row.personId),eq(guardians.schoolId,row.schoolId))).limit(1);fullName=p?.name||"";linkedUserId=p?.userId||null;}
  return fullName?{...row,fullName,linkedUserId}:null;
