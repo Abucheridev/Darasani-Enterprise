@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Person = { id: string; name: string; email: string | null; username?: string | null; type: "student" | "staff" | "guardian"; detail: string; linked: boolean; status?: string };
+type Person = { id: string; name: string; email: string | null; username?: string | null; type: "student" | "staff" | "guardian"; detail: string; linked: boolean; status?: string; canInvite?: boolean };
 type Invitation = { id: string; personType: string; personId: string; email: string | null; username: string | null; expiresAt: string; acceptedAt: string | null; revokedAt: string | null };
 
 export default function SchoolPeopleActions({ people }: { people: Person[] }) {
@@ -36,6 +36,43 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
       setNotice("Invitation link generated for " + person.name + ". It expires in seven days and can be used once.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create invitation."); }
     finally { setBusy(""); }
+  }
+
+  const eligiblePeople = people.filter(person => {
+    if (person.linked || person.status === "inactive" || person.status === "withdrawn") return false;
+    if (person.type === "student") return Boolean(person.username && /^[a-z0-9][a-z0-9._-]{2,31}$/i.test(person.username));
+    if (person.type === "staff" && !person.canInvite) return false;
+    return Boolean(person.email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(person.email));
+  });
+
+  async function inviteAll() {
+    if (!eligiblePeople.length) return;
+    setBusy("bulk"); setError(""); setNotice("");
+    const generated: Record<string, string> = {};
+    const failures: string[] = [];
+    for (const person of eligiblePeople) {
+      try {
+        const response = await fetch("/api/school-invitations", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ personType: person.type, personId: person.id }),
+          signal: AbortSignal.timeout(30000),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Invitation failed.");
+        generated[person.id] = data.invitationUrl;
+      } catch (e) {
+        failures.push(person.name + ": " + (e instanceof Error ? e.message : "Invitation failed."));
+      }
+    }
+    setLinks(value => ({ ...value, ...generated }));
+    await refreshInvitations();
+    setBusy("");
+    if (failures.length) {
+      setError("Some invitations could not be generated: " + failures.join(" · "));
+      setNotice("Generated " + Object.keys(generated).length + " invitation link(s).");
+    } else {
+      setNotice("Generated invitation links for all " + Object.keys(generated).length + " eligible people. Copy each link below and share it privately.");
+    }
   }
 
   async function revoke(invitationId: string) {
@@ -73,7 +110,13 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
       <div className="panel-heading">
         <span className="eyebrow">School access</span>
         <h2>Invitations & membership</h2>
-        <p>Generate private sign-in links for learners using their usernames. Teachers and parents continue to use their email addresses.</p>
+        <p>Manage sign-in invitations for all eligible learners, teaching staff and parents or guardians. People who already have active portal accounts do not need another invitation.</p>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
+          <button type="button" className="primary-button" disabled={!!busy || eligiblePeople.length === 0} onClick={inviteAll}>
+            {busy === "bulk" ? "Generating invitations…" : "Generate invitations for all eligible (" + eligiblePeople.length + ")"}
+          </button>
+          <span className="form-hint">{people.length} people listed · {people.filter(person => person.linked).length} portal accounts already linked</span>
+        </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-success" role="status">{notice}</p>}
@@ -93,14 +136,14 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
               </div>}
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!person.linked && <button type="button" className="secondary-button" disabled={!!busy || (person.type === "student" ? !person.username : !person.email) || person.status === "inactive" || person.status === "withdrawn"} onClick={() => invite(person)}>{busy === person.id ? "Working…" : "Generate invite link"}</button>}
+              {!person.linked && person.canInvite !== false && <button type="button" className="secondary-button" disabled={!!busy || !eligiblePeople.some(item => item.id === person.id)} onClick={() => invite(person)}>{busy === person.id ? "Working…" : "Generate invite link"}</button>}
               {pending && invitation && <button type="button" className="secondary-button" disabled={!!busy} onClick={() => revoke(invitation.id)}>{busy === invitation.id ? "Revoking…" : "Revoke invite"}</button>}
               <button type="button" className="secondary-button" disabled={!!busy} onClick={() => remove(person)}>{busy === person.id ? "Working…" : "Remove"}</button>
             </div>
           </article>
         );
       })}
-      <p className="form-hint">Student links are activated with the assigned username and a new password. Teacher and parent links use email. Links expire after seven days, are single-use, and can be revoked. Copy and share each link privately.</p>
+      <p className="form-hint">Student links use the assigned username; teacher and parent links use email. Links expire after seven days, are single-use, and can be revoked. Copy and share each link privately. Non-teaching staff do not yet have a separate portal role.</p>
     </section>
   );
 }
