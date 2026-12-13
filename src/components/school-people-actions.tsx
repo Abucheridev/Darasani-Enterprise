@@ -39,7 +39,7 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
   }
 
   const eligiblePeople = people.filter(person => {
-    if (person.linked || person.status === "inactive" || person.status === "withdrawn") return false;
+    if (person.status === "inactive" || person.status === "withdrawn") return false;
     if (person.type === "student") return Boolean(person.username && /^[a-z0-9][a-z0-9._-]{2,31}$/i.test(person.username));
     if (person.type === "staff" && !person.canInvite) return false;
     return Boolean(person.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email));
@@ -110,10 +110,10 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
       <div className="panel-heading">
         <span className="eyebrow">School access</span>
         <h2>Invitations & membership</h2>
-        <p>Manage sign-in invitations for all eligible learners, teaching staff and parents or guardians. People who already have active portal accounts do not need another invitation.</p>
+        <p>Generate or renew a secure access link for every eligible learner, teaching staff member and parent or guardian, including people who already have portal accounts.</p>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" className="primary-button" disabled={!!busy || eligiblePeople.length === 0} onClick={inviteAll}>
-            {busy === "bulk" ? "Generating invitations…" : "Generate invitations for all eligible (" + eligiblePeople.length + ")"}
+            {busy === "bulk" ? "Generating invitations…" : "Generate or renew links for all eligible (" + eligiblePeople.length + ")"}
           </button>
           <span className="form-hint">{people.length} people listed · {people.filter(person => person.linked).length} portal accounts already linked</span>
         </div>
@@ -123,7 +123,7 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
       {people.map(person => {
         const invitation = invitations.find(item => item.personType === person.type && item.personId === person.id);
         const pending = Boolean(invitation && !invitation.acceptedAt && !invitation.revokedAt && new Date(invitation.expiresAt).getTime() > Date.now());
-        const status = person.linked ? "Portal account linked" : invitation?.acceptedAt ? "Invitation accepted" : invitation?.revokedAt ? "Invitation revoked" : invitation && pending ? "Invitation pending" : invitation ? "Invitation expired" : person.status || "Not invited";
+        const status = person.linked ? (invitation && pending ? "Portal account linked · Access link ready" : "Portal account linked") : invitation?.acceptedAt ? "Invitation accepted" : invitation?.revokedAt ? "Invitation revoked" : invitation && pending ? "Invitation pending" : invitation ? "Invitation expired" : person.status || "Not invited";
         return (
           <article className="people-list-item" key={person.type + "-" + person.id}>
             <div>
@@ -136,14 +136,14 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
               </div>}
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!person.linked && person.canInvite !== false && <button type="button" className="secondary-button" disabled={!!busy || !eligiblePeople.some(item => item.id === person.id)} onClick={() => invite(person)}>{busy === person.id ? "Working…" : "Generate invite link"}</button>}
+              {person.canInvite !== false && <button type="button" className="secondary-button" disabled={!!busy || !eligiblePeople.some(item => item.id === person.id)} onClick={() => invite(person)}>{busy === person.id ? "Working…" : person.linked ? "Generate access link" : "Generate invite link"}</button>}
               {pending && invitation && <button type="button" className="secondary-button" disabled={!!busy} onClick={() => revoke(invitation.id)}>{busy === invitation.id ? "Revoking…" : "Revoke invite"}</button>}
               <button type="button" className="secondary-button" disabled={!!busy} onClick={() => remove(person)}>{busy === person.id ? "Working…" : "Remove"}</button>
             </div>
           </article>
         );
       })}
-      <p className="form-hint">Student links use the assigned username; teacher and parent links use email. Links expire after seven days, are single-use, and can be revoked. Copy and share each link privately. Non-teaching staff do not yet have a separate portal role.</p>
+      <p className="form-hint">Student access links use the assigned username; teacher and parent links use email. New-account invitations and renewed access links expire after seven days and can be used once. Existing linked accounts must sign in with their current password; links do not reset passwords. Non-teaching staff do not yet have a separate portal role.</p>
     </section>
   );
 }
