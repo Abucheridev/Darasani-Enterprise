@@ -76,7 +76,7 @@ export default function AuthForm() {
       setError("Enter the username provided by your school (3–32 letters, numbers, dots, underscores or hyphens).");
       return;
     }
-    if (selectedRole !== "student" && !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(normalizedIdentifier)) {
+    if (selectedRole !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentifier)) {
       setError("Enter the email address linked to your account.");
       return;
     }
