@@ -42,6 +42,10 @@ export const auth = betterAuth({
   },
   advanced: {
     database: { generateId: "uuid" },
+    ipAddress: {
+      // Render's Cloudflare edge overwrites this header before forwarding requests.
+      ipAddressHeaders: ["cf-connecting-ip"],
+    },
     useSecureCookies: process.env.NODE_ENV === "production",
   },
   rateLimit: { enabled: true, window: 60, max: 100 },
