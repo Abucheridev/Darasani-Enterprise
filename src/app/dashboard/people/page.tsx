@@ -49,18 +49,23 @@ export default async function PeoplePage() {
     }).from(classes).where(eq(classes.schoolId, membership.schoolId)),
   ]);
   const studentIds = studentRows.map((student) => student.id);
-  const guardianRows = studentIds.length ? await db.select({
-    id: guardians.id, email: guardians.email, userId: guardians.userId,
-    studentId: studentGuardians.studentId,
-    fullName: guardians.fullName,
-    phone: guardians.phone,
-    relationship: studentGuardians.relationship,
-    isPrimary: studentGuardians.isPrimary,
-  }).from(studentGuardians).innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
-    .where(eq(studentGuardians.schoolId, membership.schoolId)) : [];
+  const [guardianRows, guardianLinks] = await Promise.all([
+    db.select({
+      id: guardians.id, email: guardians.email, userId: guardians.userId,
+      fullName: guardians.fullName, phone: guardians.phone,
+    }).from(guardians).where(eq(guardians.schoolId, membership.schoolId)).orderBy(guardians.fullName),
+    studentIds.length ? db.select({
+      studentId: studentGuardians.studentId,
+      fullName: guardians.fullName,
+      phone: guardians.phone,
+      relationship: studentGuardians.relationship,
+      isPrimary: studentGuardians.isPrimary,
+    }).from(studentGuardians).innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
+      .where(eq(studentGuardians.schoolId, membership.schoolId)) : Promise.resolve([]),
+  ]);
   const initialStudents = studentRows.map((student) => ({
     ...student,
-    guardians: guardianRows.filter((guardian) => guardian.studentId === student.id),
+    guardians: guardianLinks.filter((guardian) => guardian.studentId === student.id),
   }));
 
   return (
@@ -83,7 +88,7 @@ export default async function PeoplePage() {
         />
         <SchoolPeopleActions people={[
           ...studentRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, username: person.username, type: "student" as const, detail: person.admissionNumber, linked: Boolean(person.userId), status: person.status })),
-          ...staffRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "staff" as const, detail: person.staffNumber + " · " + (person.category === "teaching" ? "Teaching" : "Non-teaching"), linked: Boolean(person.userId), status: person.status })),
+          ...staffRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "staff" as const, detail: person.staffNumber + " · " + (person.category === "teaching" ? "Teaching" : "Non-teaching"), linked: Boolean(person.userId), status: person.status, canInvite: person.category === "teaching" })),
           ...guardianRows.map((person) => ({ id: person.id, name: person.fullName, email: person.email, type: "guardian" as const, detail: "Parent / Guardian · " + person.phone, linked: Boolean(person.userId) })),
         ]} />
         <ParentGuardianManagement learners={studentRows.map((student) => ({ id: student.id, fullName: student.fullName, admissionNumber: student.admissionNumber }))} />
