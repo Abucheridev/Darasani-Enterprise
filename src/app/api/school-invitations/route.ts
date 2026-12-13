@@ -43,20 +43,20 @@ export async function POST(request: Request) {
       .where(and(eq(students.id,id),eq(students.schoolId,membership.schoolId))).limit(1);
     if (!p) return NextResponse.json({error:"Learner record not found."},{status:404});
     username=p.username; personName=p.name; role="student";
-    if (p.userId) return NextResponse.json({error:"This learner already has a portal account."},{status:409});
+
   } else if (type === "staff") {
     const [p] = await db.select({ email: staffProfiles.email, name: staffProfiles.fullName, userId: staffProfiles.userId, category: staffProfiles.category, status: staffProfiles.status }).from(staffProfiles)
       .where(and(eq(staffProfiles.id,id),eq(staffProfiles.schoolId,membership.schoolId))).limit(1);
     if (!p) return NextResponse.json({error:"Staff record not found."},{status:404});
     if(p.category!=="teaching") return NextResponse.json({error:"Only teaching staff can receive a teacher workspace invitation at this time."},{status:400});
     if(p.status!=="active") return NextResponse.json({error:"Only active staff can be invited."},{status:400});
-    if(p.userId) return NextResponse.json({error:"This staff member already has a portal account."},{status:409});
+
     email=p.email; personName=p.name; role="teacher";
   } else {
     const [p] = await db.select({ email: guardians.email, name: guardians.fullName, userId: guardians.userId }).from(guardians)
       .where(and(eq(guardians.id,id),eq(guardians.schoolId,membership.schoolId))).limit(1);
     if (!p) return NextResponse.json({error:"Guardian record not found."},{status:404});
-    if(p.userId) return NextResponse.json({error:"This guardian already has a portal account."},{status:409});
+
     email=p.email; personName=p.name; role="parent";
   }
   if (role === "student" && (!username || !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)))
