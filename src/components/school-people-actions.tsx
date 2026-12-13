@@ -42,7 +42,7 @@ export default function SchoolPeopleActions({ people }: { people: Person[] }) {
     if (person.linked || person.status === "inactive" || person.status === "withdrawn") return false;
     if (person.type === "student") return Boolean(person.username && /^[a-z0-9][a-z0-9._-]{2,31}$/i.test(person.username));
     if (person.type === "staff" && !person.canInvite) return false;
-    return Boolean(person.email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(person.email));
+    return Boolean(person.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email));
   });
 
   async function inviteAll() {
