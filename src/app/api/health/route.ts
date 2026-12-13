@@ -68,7 +68,7 @@ export async function GET() {
         to_regclass('public.assessment_submission_files') as assessment_submission_files,
         to_regclass('public.auth_sessions') as auth_sessions,
         to_regclass('public.auth_accounts') as auth_accounts,
-        to_regclass('public.auth_verifications') as auth_verifications,
+        to_regclass('public.auth_verifications') as auth_verifications
     `);
     const row = result[0] as Record<string, string | null> | undefined;
     const tables = Object.fromEntries(requiredTables.map((table) => [table, Boolean(row?.[table])]));
