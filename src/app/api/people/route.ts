@@ -156,7 +156,7 @@ export async function POST(request: Request) {
     const username = optionalText(input.username, 32)?.toLowerCase() ?? "";
     const dateOfBirth = input.dateOfBirth === "" || input.dateOfBirth == null ? null : input.dateOfBirth;
     const email = optionalText(input.email, 320)?.toLowerCase() ?? null;
-    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid learner email address." }, { status: 400 });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid learner email address." }, { status: 400 });
     const academicYearId = optionalText(input.academicYearId, 64) ?? "";
     const gradeLevelId = optionalText(input.gradeLevelId, 64) ?? "";
     const classId = optionalText(input.classId, 64) ?? "";
