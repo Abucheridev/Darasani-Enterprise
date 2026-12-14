@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { studentLoginEmail } from "@/lib/student-identity";
+import PasswordInput from "@/components/password-input";
 
 const roles = [
   {
@@ -228,8 +229,7 @@ export default function AuthForm() {
                 </label>
                 <label>
                   Password
-                  <input
-                    type="password"
+                  <PasswordInput
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     required
                     minLength={10}
