@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import PushNotifications from "@/components/push-notifications";
 
 type SchoolClass = { id: string; name: string; stream: string | null; grade: string; year: string };
 type Announcement = {
@@ -89,6 +90,7 @@ export default function CommunicationsCenter({ schoolName, admin = false }: { sc
       <div><strong>{schoolName}</strong><span>{admin ? "School announcements and delivery tracking" : "Your school notices and updates"}</span></div>
       <div className="academic-counts">{admin ? <span>{announcements.length} published</span> : <span>{notifications.filter(item => !item.readAt).length} unread</span>}</div>
     </div>
+    <PushNotifications />
     {error ? <p className="form-error" role="alert">{error}</p> : null}
     {notice ? <p className="form-success" role="status">{notice}</p> : null}
     {admin ? <>
