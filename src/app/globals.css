@@ -594,3 +594,18 @@ a { color:inherit; text-decoration:none; }
 .timetable-entry strong{font-size:12px}.timetable-entry p{margin:4px 0;color:var(--muted);font-size:11px}.timetable-entry small{font-size:10px;color:var(--muted)}
 .timetable-empty{margin:0;padding:12px 16px;color:var(--muted);font-size:11px}
 @media(max-width:600px){.timetable-entry{grid-template-columns:1fr;gap:5px}.timetable-entry .text-action{justify-self:start}}
+
+
+.communications-workspace{display:grid;gap:24px;margin-top:24px}
+.communications-compose,.communications-list{display:grid;gap:14px}
+.communications-form{max-width:760px}
+.communications-form textarea{width:100%;padding:11px 12px;border:1px solid #dce4eb;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12px;line-height:1.6;resize:vertical}
+.communication-card{display:grid;gap:10px;padding:16px 18px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.communication-card.unread{border-left:4px solid var(--brand);background:#fcfefd}
+.communication-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.communication-card-heading>div{display:grid;gap:5px}
+.communication-card-heading strong{font-size:13px}
+.communication-card-heading small{font-size:10px;color:var(--muted)}
+.communication-card>p{margin:0;color:#34445d;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.communication-read-count{flex:none;padding:5px 8px;border-radius:20px;background:#eef4f1;color:var(--brand);font-size:10px;font-weight:700}
+@media(max-width:600px){.communication-card-heading{flex-direction:column}}
