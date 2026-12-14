@@ -66,11 +66,10 @@ export async function POST(request: Request) {
     targetRole === "teacher" ? staffRows.map(row => ({ ...row, role: "teacher" })) :
     targetRole === "student" ? studentRows.map(row => ({ ...row, role: "student" })) :
     accountRows.filter(row => row.role === "school_admin").map(row => ({ ...row, role: "school_admin" }));
-  const valid = selected.filter(row => row.phone && row.phone.replace(/[\\s()+-]/g, "").length >= 9);
-  const deduped = [...new Map(valid.map(row => [row.phone!.replace(/[\\s()-]/g, ""), row])).values()];
+  const valid = selected.filter(row => row.phone && row.phone.replace(/[\s()+-]/g, "").length >= 9);
+  const deduped = [...new Map(valid.map(row => [row.phone!.replace(/[\s()-]/g, ""), row])).values()];
   if (!deduped.length) return NextResponse.json({ error: "No active recipients with valid phone numbers were found. Add phone numbers to user profiles first." }, { status: 400 });
 
-  const db = getDb();
   const campaign = await db.transaction(async tx => {
     const [created] = await tx.insert(smsCampaigns).values({
       schoolId: ctx.membership.schoolId, createdBy: ctx.userId, title, message, audience,
