@@ -64,6 +64,7 @@ export default async function DashboardPage() {
           <a className="admin-module-card" href="/dashboard/timetable"><span className="module-icon">06</span><div><strong>Timetable & lessons</strong><p>Build weekly class schedules and check teacher, class and room conflicts.</p></div><span className="module-arrow">→</span></a>
           <a className="admin-module-card" href="/dashboard/assessments"><span className="module-icon">05</span><div><strong>Assessments &amp; results</strong><p>Oversee assignments, tests, examinations and learner marks across the school.</p></div><span className="module-arrow">→</span></a>
           <a className="admin-module-card" href="/dashboard/communications"><span className="module-icon">07</span><div><strong>Communications &amp; notifications</strong><p>Publish school announcements and track which recipients have read them.</p></div><span className="module-arrow">→</span></a>
+          <a className="admin-module-card" href="/dashboard/bulk-messaging"><span className="module-icon">08</span><div><strong>Bulk messaging</strong><p>Prepare targeted SMS campaigns and review recipient lists and campaign history.</p></div><span className="module-arrow">→</span></a>
           <div className="admin-stat-card"><span>Current academic year</span><strong>{currentYear?.name ?? "Not set up"}</strong><small>{yearRows.length} academic years configured</small></div>
           <div className="admin-stat-card"><span>Classes created</span><strong>{classRows.length}</strong><small>Across all academic years</small></div>
         </div>
