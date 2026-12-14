@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS timetable_entries (
   subject_id uuid NOT NULL REFERENCES school_subjects(id) ON DELETE CASCADE,
   teacher_profile_id uuid REFERENCES staff_profiles(id) ON DELETE SET NULL,
   weekday integer NOT NULL CHECK (weekday BETWEEN 1 AND 5),
-  start_time time NOT NULL,
-  end_time time NOT NULL,
+  start_time varchar(5) NOT NULL,
+  end_time varchar(5) NOT NULL,
   room varchar(80),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT timetable_entries_time_chk CHECK (start_time < end_time)

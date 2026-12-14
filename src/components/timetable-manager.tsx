@@ -33,7 +33,7 @@ export default function TimetableManager() {
     e.preventDefault();setBusy(true);setError("");setNotice("");
     try {
       const response=await fetch("/api/timetable",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({classId,subjectId,weekday:Number(weekday),startTime,endTime,room}),signal:AbortSignal.timeout(30000)});
+        body:JSON.stringify({classId,subjectId,teacherProfileId:subjectOptions.find(x=>x.subjectId===subjectId)?.teacherProfileId||null,weekday:Number(weekday),startTime,endTime,room}),signal:AbortSignal.timeout(30000)});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save lesson.");
       await load();setNotice("Lesson added to the timetable.");
     } catch(e){setError(e instanceof Error?e.message:"Could not save lesson.");}
