@@ -11,6 +11,7 @@ import SignOutButton from "@/components/sign-out-button";
 import AttendanceRegister from "@/components/attendance-register";
 import AssessmentManager from "@/components/assessment-manager";
 import TimetableManager from "@/components/timetable-manager";
+import CommunicationsCenter from "@/components/communications-center";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,7 @@ export default async function TeacherWorkspacePage() {
           <strong>My classes and learners</strong>
           <p>Only classes and learning areas assigned to your teacher profile by the school administrator appear here. Learner lists are read-only.</p>
         </div>
+        <section style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={membership.schoolName} /></section>
         {classGroups.length ? (
           <div className="admin-overview">
             {classGroups.map((group) => (

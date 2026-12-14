@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { academicYears, classes, guardians, schoolMemberships, schools, studentEnrollments, studentGuardians, students, schoolGradeLevels, studentAttendance } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 import AssessmentProgress from "@/components/assessment-progress";
+import CommunicationsCenter from "@/components/communications-center";
 
 export const dynamic = "force-dynamic";
 
@@ -95,5 +96,5 @@ export default async function ParentHome() {
         </> : <p className="auth-muted">No attendance records have been published for this learner yet. Once the school records attendance, updates will appear here.</p>}
       </div>
     </article>;
-  }) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}<AssessmentProgress schoolIds={schoolIds} learners={childRows.map(child => ({ id: child.id, name: child.name, admissionNumber: child.admission }))} /></section></main>;
+  }) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}<section style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={memberships[0]?.schoolName || "School"} /></section><AssessmentProgress schoolIds={schoolIds} learners={childRows.map(child => ({ id: child.id, name: child.name, admissionNumber: child.admission }))} /></section></main>;
 }

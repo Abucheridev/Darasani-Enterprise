@@ -507,3 +507,36 @@ export const timetableEntries = pgTable("timetable_entries", {
   index("timetable_entries_class_idx").on(table.classId, table.weekday),
   index("timetable_entries_teacher_idx").on(table.teacherProfileId, table.weekday),
 ]);
+
+
+export const schoolAnnouncements = pgTable("school_announcements", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 180 }).notNull(),
+  body: text("body").notNull(),
+  audience: varchar("audience", { length: 16 }).notNull(),
+  targetRole: varchar("target_role", { length: 20 }),
+  targetClassId: uuid("target_class_id").references(() => classes.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("school_announcements_school_published_idx").on(table.schoolId, table.publishedAt),
+]);
+
+export const schoolNotifications = pgTable("school_notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  announcementId: uuid("announcement_id").references(() => schoolAnnouncements.id, { onDelete: "cascade" }),
+  category: varchar("category", { length: 32 }).notNull().default("announcement"),
+  title: varchar("title", { length: 180 }).notNull(),
+  body: text("body").notNull(),
+  link: varchar("link", { length: 300 }),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("school_notifications_announcement_user_uidx").on(table.announcementId, table.userId),
+  index("school_notifications_user_inbox_idx").on(table.userId, table.schoolId, table.createdAt),
+  index("school_notifications_school_announcement_idx").on(table.schoolId, table.announcementId),
+]);
