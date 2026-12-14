@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
+import { sendStudentAndGuardianPush } from "@/lib/push";
 import {
   academicYears, assessmentResults, assessmentSubmissions, assessments, classes, classSubjects,
   schoolGradeLevels, schoolMemberships, schoolSubjects, schools,
@@ -216,8 +217,15 @@ export async function POST(request: Request) {
 
   if (action === "publish") {
     if (assessment.status === "closed") return NextResponse.json({ error: "Closed assessments cannot be published." }, { status: 400 });
-    await db.update(assessments).set({ status: "published", updatedAt: new Date() })
-      .where(and(eq(assessments.id, assessmentId), eq(assessments.schoolId, schoolId)));
+    await db.update(assessments).set({ status: "published", updatedAt: new Date() }).where(and(eq(assessments.id, assessmentId), eq(assessments.schoolId, schoolId)));
+    const enrolled = await db.select({ studentId: studentEnrollments.studentId }).from(studentEnrollments)
+      .innerJoin(students, eq(studentEnrollments.studentId, students.id))
+      .where(and(eq(studentEnrollments.schoolId, schoolId), eq(studentEnrollments.classId, assessment.classId),
+        eq(studentEnrollments.academicYearId, assessment.academicYearId), eq(studentEnrollments.status, "active"), eq(students.status, "active")));
+    await sendStudentAndGuardianPush(schoolId, enrolled.map(row => row.studentId), "assignment", {
+      title: "New " + assessment.assessmentType, body: assessment.title + " has been published.",
+      url: "/", tag: "darasani-assessment-" + assessment.id,
+    });
     return NextResponse.json({ success: true, status: "published" });
   }
 
@@ -275,6 +283,19 @@ export async function POST(request: Request) {
         }
       });
       await db.update(assessmentSubmissions).set({ status: "marked", updatedAt: new Date() }).where(and(eq(assessmentSubmissions.assessmentId, assessmentId), inArray(assessmentSubmissions.studentId, ids)));
+      await sendStudentAndGuardianPush(schoolId, ids, "result", {
+        title: "Assessment results published", body: "Your marks for " + assessment.title + " are now available.",
+        url: "/", tag: "darasani-result-" + assessment.id,
+      });
+      const feedbackStudentIds = records
+        .filter(item => typeof item.feedback === "string" && item.feedback.trim())
+        .map(item => item.studentId as string);
+      if (feedbackStudentIds.length) {
+        await sendStudentAndGuardianPush(schoolId, feedbackStudentIds, "feedback", {
+          title: "Teacher feedback available", body: "New feedback is available for " + assessment.title + ".",
+          url: "/", tag: "darasani-feedback-" + assessment.id,
+        });
+      }
       return NextResponse.json({ success: true, saved: records.length });
     } catch (error) {
       console.error("[assessments] Result save failed", { message: error instanceof Error ? error.message.slice(0, 160) : "Unknown error" });

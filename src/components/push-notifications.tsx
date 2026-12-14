@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-type PushSettings = { publicKey: string | null; configured: boolean; announcementEnabled: boolean };
+type Category = "announcement" | "assignment" | "attendance" | "result" | "feedback";
+type PushSettings = { publicKey: string | null; configured: boolean; preferences: Partial<Record<Category, boolean>> };
+const categories: { id: Category; label: string }[] = [
+  { id: "announcement", label: "School announcements" },
+  { id: "assignment", label: "New assignments and assessments" },
+  { id: "attendance", label: "Attendance updates" },
+  { id: "result", label: "Assessment and examination results" },
+  { id: "feedback", label: "Teacher feedback" },
+];
 type Status = "loading" | "unsupported" | "ready" | "subscribed" | "error";
 
 function decodeKey(value: string) {
@@ -17,7 +25,7 @@ export default function PushNotifications() {
   const [settings, setSettings] = useState<PushSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [enabled, setEnabled] = useState(true);
+  const [preferences, setPreferences] = useState<Partial<Record<Category, boolean>>>({});
 
   useEffect(() => {
     let active = true;
@@ -33,7 +41,7 @@ export default function PushNotifications() {
         const registration = await navigator.serviceWorker.register("/sw.js");
         const subscription = await registration.pushManager.getSubscription();
         if (!active) return;
-        setSettings(data); setEnabled(data.announcementEnabled);
+        setSettings(data); setPreferences(data.preferences || {});
         setStatus(subscription ? "subscribed" : "ready");
       } catch (error) {
         if (!active) return;
@@ -45,16 +53,16 @@ export default function PushNotifications() {
     return () => { active = false; };
   }, []);
 
-  async function savePreference(next: boolean) {
+  async function savePreference(category: Category, next: boolean) {
     setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/push", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "preference", category: "announcement", enabled: next }),
+        body: JSON.stringify({ action: "preference", category, enabled: next }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Preference could not be saved.");
-      setEnabled(next); setMessage(next ? "School announcement alerts are on." : "School announcement alerts are paused.");
+      setPreferences(current => ({ ...current, [category]: next })); setMessage(next ? "Notification preference enabled." : "Notification preference paused.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Preference could not be saved."); }
     finally { setBusy(false); }
   }
@@ -78,7 +86,7 @@ export default function PushNotifications() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "This device could not be connected.");
-      setStatus("subscribed"); setMessage("This device is ready to receive school announcements.");
+      setStatus("subscribed"); setMessage("Notifications are on. All school update categories are enabled by default.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Notifications could not be enabled."); }
     finally { setBusy(false); }
   }
@@ -96,21 +104,23 @@ export default function PushNotifications() {
         if (!response.ok) throw new Error("The server could not remove this device.");
         await subscription.unsubscribe();
       }
-      setStatus("ready"); setMessage("This device has been disconnected from school push notifications.");
+      setStatus("ready"); setMessage("Phone notifications are off on this device. You can turn them on again at any time.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "This device could not be disconnected."); }
     finally { setBusy(false); }
   }
 
   return <section className="push-settings" aria-label="Phone notification settings">
-    <div className="push-settings-copy"><strong>Phone pop-up notifications</strong><p>Receive school announcements on this device, including when Darasani is not open.</p></div>
+    <div className="push-settings-copy"><strong>Phone pop-up notifications</strong><p>School notifications are enabled by default. Allow notifications on this device once, then switch off any category you do not want or turn off all phone notifications.</p></div>
     {status === "unsupported" ? <p className="form-hint">This browser does not support web push notifications. Try a supported browser on your phone.</p> :
       status === "loading" ? <p className="form-hint">Checking this device…</p> :
       status === "error" ? <p className="form-error" role="alert">{message || "Notification settings could not be loaded."}</p> :
       !settings?.configured ? <p className="form-hint">Phone notifications are not configured on the server yet.</p> :
       <div className="push-settings-actions">
-        {status === "subscribed" ? <button type="button" className="secondary-button" disabled={busy} onClick={disable}>{busy ? "Updating…" : "Disconnect this device"}</button> :
-          <button type="button" className="primary-button" disabled={busy} onClick={enable}>{busy ? "Connecting…" : "Enable phone notifications"}</button>}
-        {status === "subscribed" ? <label className="push-preference"><input type="checkbox" checked={enabled} disabled={busy} onChange={event => void savePreference(event.target.checked)} /> School announcement alerts</label> : null}
+        {status === "subscribed" ? <button type="button" className="secondary-button" disabled={busy} onClick={disable}>{busy ? "Updating…" : "Turn off phone notifications"}</button> :
+          <button type="button" className="primary-button" disabled={busy} onClick={enable}>{busy ? "Connecting…" : "Turn on phone notifications"}</button>}
+        {status === "subscribed" ? <div className="push-preferences-list">{categories.map(category => <label className="push-preference" key={category.id}>
+          <input type="checkbox" checked={preferences[category.id] ?? true} disabled={busy} onChange={event => void savePreference(category.id, event.target.checked)} /> {category.label}
+        </label>)}</div> : null}
       </div>}
     {message && status !== "error" ? <p className="form-hint" role="status">{message}</p> : null}
   </section>;
