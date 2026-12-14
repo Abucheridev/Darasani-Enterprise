@@ -10,6 +10,7 @@ import {
 import SignOutButton from "@/components/sign-out-button";
 import AttendanceRegister from "@/components/attendance-register";
 import AssessmentManager from "@/components/assessment-manager";
+import TimetableManager from "@/components/timetable-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -155,6 +156,7 @@ export default async function TeacherWorkspacePage() {
         )}
         {classGroups.length > 0 ? (
           <>
+            <section style={{ marginTop: "28px" }}><div className="eyebrow">My schedule</div><h2>Weekly timetable</h2><TimetableManager /></section>
             <section style={{ marginTop: "28px" }}>
               <div className="eyebrow">Teaching tools</div>
               <h2>Class attendance</h2>

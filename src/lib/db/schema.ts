@@ -488,3 +488,22 @@ export const assessmentSubmissionFiles = pgTable("assessment_submission_files", 
   fileDataBase64: text("file_data_base64").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("assessment_submission_files_submission_idx").on(table.submissionId, table.createdAt)]);
+
+
+export const timetableEntries = pgTable("timetable_entries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  academicYearId: uuid("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "cascade" }),
+  classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+  subjectId: uuid("subject_id").notNull().references(() => schoolSubjects.id, { onDelete: "cascade" }),
+  teacherProfileId: uuid("teacher_profile_id").references(() => staffProfiles.id, { onDelete: "set null" }),
+  weekday: integer("weekday").notNull(),
+  startTime: varchar("start_time", { length: 5 }).notNull(),
+  endTime: varchar("end_time", { length: 5 }).notNull(),
+  room: varchar("room", { length: 80 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("timetable_entries_school_day_idx").on(table.schoolId, table.weekday, table.startTime),
+  index("timetable_entries_class_idx").on(table.classId, table.weekday),
+  index("timetable_entries_teacher_idx").on(table.teacherProfileId, table.weekday),
+]);
