@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
+import { sendSchoolPush } from "@/lib/push";
 import {
   academicYears, classes, classSubjects, guardians, schoolAnnouncements, schoolMemberships,
   schoolNotifications, schoolGradeLevels, staffProfiles, studentEnrollments, studentGuardians, students,
@@ -164,6 +165,12 @@ export async function POST(request: Request) {
         title, body: message, link: null,
       })));
       return announcement;
+    });
+    await sendSchoolPush(schoolId, userIds, "announcement", {
+      title,
+      body: message.length > 160 ? message.slice(0, 157) + "..." : message,
+      url: "/dashboard/communications",
+      tag: "darasani-announcement-" + result.id,
     });
     return NextResponse.json({ success: true, announcementId: result.id, recipients: userIds.length }, { status: 201 });
   } catch (error) {
