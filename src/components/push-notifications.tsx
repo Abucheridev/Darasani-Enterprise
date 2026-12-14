@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type PushSettings = { publicKey: string | null; configured: boolean; announcementEnabled: boolean };
+type Status = "loading" | "unsupported" | "ready" | "subscribed" | "error";
+
+function decodeKey(value: string) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  return Uint8Array.from(raw, char => char.charCodeAt(0));
+}
+
+export default function PushNotifications() {
+  const [status, setStatus] = useState<Status>("loading");
+  const [settings, setSettings] = useState<PushSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [enabled, setEnabled] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        if (active) setStatus("unsupported");
+        return;
+      }
+      try {
+        const response = await fetch("/api/push", { cache: "no-store" });
+        const data = await response.json() as PushSettings & { error?: string };
+        if (!response.ok) throw new Error(data.error || "Push settings could not be loaded.");
+        const registration = await navigator.serviceWorker.register("/sw.js");
+        const subscription = await registration.pushManager.getSubscription();
+        if (!active) return;
+        setSettings(data); setEnabled(data.announcementEnabled);
+        setStatus(subscription ? "subscribed" : "ready");
+      } catch (error) {
+        if (!active) return;
+        setMessage(error instanceof Error ? error.message : "Push settings could not be loaded.");
+        setStatus("error");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  async function savePreference(next: boolean) {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/push", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "preference", category: "announcement", enabled: next }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Preference could not be saved.");
+      setEnabled(next); setMessage(next ? "School announcement alerts are on." : "School announcement alerts are paused.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Preference could not be saved."); }
+    finally { setBusy(false); }
+  }
+
+  async function enable() {
+    if (!settings?.publicKey || !settings.configured) {
+      setMessage("Phone notifications are not configured on the server yet."); return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Notification permission was not granted. Check your browser or phone settings.");
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true, applicationServerKey: decodeKey(settings.publicKey) as BufferSource,
+      });
+      const response = await fetch("/api/push", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "subscribe", subscription: subscription.toJSON() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "This device could not be connected.");
+      setStatus("subscribed"); setMessage("This device is ready to receive school announcements.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Notifications could not be enabled."); }
+    finally { setBusy(false); }
+  }
+
+  async function disable() {
+    setBusy(true); setMessage("");
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        const response = await fetch("/api/push", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "unsubscribe", endpoint: subscription.endpoint }),
+        });
+        if (!response.ok) throw new Error("The server could not remove this device.");
+        await subscription.unsubscribe();
+      }
+      setStatus("ready"); setMessage("This device has been disconnected from school push notifications.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "This device could not be disconnected."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="push-settings" aria-label="Phone notification settings">
+    <div className="push-settings-copy"><strong>Phone pop-up notifications</strong><p>Receive school announcements on this device, including when Darasani is not open.</p></div>
+    {status === "unsupported" ? <p className="form-hint">This browser does not support web push notifications. Try a supported browser on your phone.</p> :
+      status === "loading" ? <p className="form-hint">Checking this device…</p> :
+      status === "error" ? <p className="form-error" role="alert">{message || "Notification settings could not be loaded."}</p> :
+      !settings?.configured ? <p className="form-hint">Phone notifications are not configured on the server yet.</p> :
+      <div className="push-settings-actions">
+        {status === "subscribed" ? <button type="button" className="secondary-button" disabled={busy} onClick={disable}>{busy ? "Updating…" : "Disconnect this device"}</button> :
+          <button type="button" className="primary-button" disabled={busy} onClick={enable}>{busy ? "Connecting…" : "Enable phone notifications"}</button>}
+        {status === "subscribed" ? <label className="push-preference"><input type="checkbox" checked={enabled} disabled={busy} onChange={event => void savePreference(event.target.checked)} /> School announcement alerts</label> : null}
+      </div>}
+    {message && status !== "error" ? <p className="form-hint" role="status">{message}</p> : null}
+  </section>;
+}
