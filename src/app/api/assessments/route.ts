@@ -287,8 +287,11 @@ export async function POST(request: Request) {
         title: "Assessment results published", body: "Your marks for " + assessment.title + " are now available.",
         url: "/", tag: "darasani-result-" + assessment.id,
       });
-      if (records.some(item => typeof item.feedback === "string" && item.feedback.trim())) {
-        await sendStudentAndGuardianPush(schoolId, ids, "feedback", {
+      const feedbackStudentIds = records
+        .filter(item => typeof item.feedback === "string" && item.feedback.trim())
+        .map(item => item.studentId as string);
+      if (feedbackStudentIds.length) {
+        await sendStudentAndGuardianPush(schoolId, feedbackStudentIds, "feedback", {
           title: "Teacher feedback available", body: "New feedback is available for " + assessment.title + ".",
           url: "/", tag: "darasani-feedback-" + assessment.id,
         });

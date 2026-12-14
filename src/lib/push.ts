@@ -54,19 +54,26 @@ export async function sendSchoolPush(schoolId: string, userIds: string[], catego
 }
 
 export async function sendStudentAndGuardianPush(schoolId: string, studentIds: string[], category: string, payload: PushPayload) {
-  const ids = [...new Set(studentIds)];
-  if (!ids.length) return { sent: 0, skipped: false };
-  const db = getDb();
-  const [studentRows, guardianRows] = await Promise.all([
-    db.select({ userId: students.userId }).from(students).where(and(eq(students.schoolId, schoolId), inArray(students.id, ids))),
-    db.select({ userId: guardians.userId }).from(studentGuardians)
-      .innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
-      .where(and(eq(studentGuardians.schoolId, schoolId), inArray(studentGuardians.studentId, ids))),
-  ]);
-  const candidates = [...new Set([...studentRows.map(x => x.userId), ...guardianRows.map(x => x.userId)].filter((id): id is string => Boolean(id)))];
-  if (!candidates.length) return { sent: 0, skipped: false };
-  const memberships = await db.select({ userId: schoolMemberships.userId }).from(schoolMemberships).where(and(
-    eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.status, "active"), inArray(schoolMemberships.userId, candidates),
-  ));
-  return sendSchoolPush(schoolId, [...new Set(memberships.map(x => x.userId))], category, payload);
+  try {
+    const ids = [...new Set(studentIds)];
+    if (!ids.length) return { sent: 0, skipped: false };
+    const db = getDb();
+    const [studentRows, guardianRows] = await Promise.all([
+      db.select({ userId: students.userId }).from(students).where(and(eq(students.schoolId, schoolId), inArray(students.id, ids))),
+      db.select({ userId: guardians.userId }).from(studentGuardians)
+        .innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
+        .where(and(eq(studentGuardians.schoolId, schoolId), inArray(studentGuardians.studentId, ids))),
+    ]);
+    const candidates = [...new Set([...studentRows.map(x => x.userId), ...guardianRows.map(x => x.userId)].filter((id): id is string => Boolean(id)))];
+    if (!candidates.length) return { sent: 0, skipped: false };
+    const memberships = await db.select({ userId: schoolMemberships.userId }).from(schoolMemberships).where(and(
+      eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.status, "active"), inArray(schoolMemberships.userId, candidates),
+    ));
+    return sendSchoolPush(schoolId, [...new Set(memberships.map(x => x.userId))], category, payload);
+  } catch (error) {
+    console.error("[push] Recipient lookup could not be completed", {
+      message: error instanceof Error ? error.message.slice(0, 160) : "Unknown error",
+    });
+    return { sent: 0, skipped: true };
+  }
 }
