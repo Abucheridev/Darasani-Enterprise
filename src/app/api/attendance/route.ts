@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
+import { sendStudentAndGuardianPush } from "@/lib/push";
 import {
   academicYears, classSubjects, classes, schoolGradeLevels, schoolMemberships,
   schoolSubjects, schools, staffProfiles, studentAttendance, studentEnrollments, students,
@@ -121,6 +122,7 @@ export async function POST(request: Request) {
         } });
       }
     });
+    await sendStudentAndGuardianPush(schoolId, ids, "attendance", { title: "Attendance updated", body: "Attendance has been updated for " + dateValue + ".", url: "/", tag: "darasani-attendance-" + classId + "-" + dateValue });
     return NextResponse.json({ success: true, saved: records.length });
   } catch (error) {
     console.error("[attendance] Save failed", { message: error instanceof Error ? error.message.slice(0, 160) : "Unknown error" });

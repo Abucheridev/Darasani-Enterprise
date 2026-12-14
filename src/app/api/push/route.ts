@@ -25,14 +25,12 @@ export async function GET() {
   const ctx = await getContext();
   if ("error" in ctx) return ctx.error;
   const db = getDb();
-  const [preference] = await db.select({ enabled: pushPreferences.enabled }).from(pushPreferences).where(and(
-    eq(pushPreferences.schoolId, ctx.schoolId), eq(pushPreferences.userId, ctx.userId),
-    eq(pushPreferences.category, "announcement"),
-  )).limit(1);
+  const rows = await db.select({ category: pushPreferences.category, enabled: pushPreferences.enabled }).from(pushPreferences)
+    .where(and(eq(pushPreferences.schoolId, ctx.schoolId), eq(pushPreferences.userId, ctx.userId)));
   return NextResponse.json({
     publicKey: process.env.VAPID_PUBLIC_KEY || null,
     configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
-    announcementEnabled: preference?.enabled ?? true,
+    preferences: Object.fromEntries(rows.map(row => [row.category, row.enabled])),
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -76,10 +74,11 @@ export async function POST(request: Request) {
   }
   if (body.action === "preference") {
     const enabled = body.enabled;
-    if (body.category !== "announcement" || typeof enabled !== "boolean")
+    const categories = ["announcement", "assignment", "attendance", "result", "feedback"];
+    if (typeof body.category !== "string" || !categories.includes(body.category) || typeof enabled !== "boolean")
       return NextResponse.json({ error: "Choose a valid notification preference." }, { status: 400 });
     await db.insert(pushPreferences).values({
-      schoolId: ctx.schoolId, userId: ctx.userId, category: "announcement", enabled,
+      schoolId: ctx.schoolId, userId: ctx.userId, category: body.category, enabled,
     }).onConflictDoUpdate({
       target: [pushPreferences.schoolId, pushPreferences.userId, pushPreferences.category],
       set: { enabled, updatedAt: new Date() },
