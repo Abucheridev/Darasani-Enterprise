@@ -4,6 +4,7 @@ import {useParams,useRouter} from "next/navigation";
 import Link from "next/link";
 import {authClient} from "@/lib/auth-client";
 import {studentLoginEmail} from "@/lib/student-identity";
+import PasswordInput from "@/components/password-input";
 type Invite={email:string|null;username:string|null;fullName:string;schoolName:string;role:string;expiresAt:string;alreadyLinked:boolean};
 export default function InvitationPage(){
  const {token}=useParams<{token:string}>();const router=useRouter();
