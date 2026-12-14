@@ -57,8 +57,8 @@ export async function GET() {
     .where(eq(timetableEntries.schoolId, schoolId))
     .orderBy(asc(timetableEntries.weekday), asc(timetableEntries.startTime));
   let visible = rows;
-  if (ctx.teacherProfileId) visible = rows.filter(row => row.teacherProfileId === ctx.teacherProfileId);
-  if (ctx.studentClassId) visible = rows.filter(row => row.classId === ctx.studentClassId);
+  if (ctx.membership.role === "teacher") visible = rows.filter(row => row.teacherProfileId === ctx.teacherProfileId);
+  if (ctx.membership.role === "student") visible = rows.filter(row => row.classId === ctx.studentClassId);
   const options = ctx.membership.role === "school_admin" ? await db.select({
     classId: classes.id, className: classes.name, stream: classes.stream, grade: schoolGradeLevels.label,
     academicYearId: classes.academicYearId, academicYear: academicYears.name,
