@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { schoolMemberships, users, smsCampaigns, smsCampaignRecipients } from "@/lib/db/schema";
+import { schoolMemberships, users, smsCampaigns, smsCampaignRecipients, guardians, staffProfiles, students } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
 const allowedRoles = ["school_admin", "teacher", "student", "parent"] as const;
@@ -44,13 +44,29 @@ export async function POST(request: Request) {
       (audience === "role" && !allowedRoles.includes(targetRole as typeof allowedRoles[number])))
     return NextResponse.json({ error: "Enter a campaign name, a message of up to 1,000 characters and a valid audience." }, { status: 400 });
 
-  const conditions = [eq(schoolMemberships.schoolId, ctx.membership.schoolId), eq(schoolMemberships.status, "active")];
-  if (audience === "role") conditions.push(eq(schoolMemberships.role, targetRole as typeof allowedRoles[number]));
-  const recipients = await getDb().select({
-    name: users.fullName, phone: users.phone, role: schoolMemberships.role,
-  }).from(schoolMemberships).innerJoin(users, eq(schoolMemberships.userId, users.id))
-    .where(and(...conditions));
-  const valid = recipients.filter(row => row.phone && row.phone.replace(/[\\s()+-]/g, "").length >= 9);
+  const db = getDb();
+  const [accountRows, guardianRows, staffRows, studentRows] = await Promise.all([
+    db.select({ name: users.fullName, phone: users.phone, role: schoolMemberships.role })
+      .from(schoolMemberships).innerJoin(users, eq(schoolMemberships.userId, users.id))
+      .where(and(eq(schoolMemberships.schoolId, ctx.membership.schoolId), eq(schoolMemberships.status, "active"))),
+    db.select({ name: guardians.fullName, phone: guardians.phone })
+      .from(guardians).where(eq(guardians.schoolId, ctx.membership.schoolId)),
+    db.select({ name: staffProfiles.fullName, phone: staffProfiles.phone })
+      .from(staffProfiles).where(and(eq(staffProfiles.schoolId, ctx.membership.schoolId), eq(staffProfiles.status, "active"))),
+    db.select({ name: students.fullName, phone: users.phone })
+      .from(students).innerJoin(users, eq(students.userId, users.id))
+      .where(and(eq(students.schoolId, ctx.membership.schoolId), eq(students.status, "active"))),
+  ]);
+  const selected = audience === "all" ? [
+    ...accountRows.map(row => ({ ...row, role: row.role as string })),
+    ...guardianRows.map(row => ({ ...row, role: "parent" })),
+    ...staffRows.map(row => ({ ...row, role: "teacher" })),
+    ...studentRows.map(row => ({ ...row, role: "student" })),
+  ] : targetRole === "parent" ? guardianRows.map(row => ({ ...row, role: "parent" })) :
+    targetRole === "teacher" ? staffRows.map(row => ({ ...row, role: "teacher" })) :
+    targetRole === "student" ? studentRows.map(row => ({ ...row, role: "student" })) :
+    accountRows.filter(row => row.role === "school_admin").map(row => ({ ...row, role: "school_admin" }));
+  const valid = selected.filter(row => row.phone && row.phone.replace(/[\\s()+-]/g, "").length >= 9);
   const deduped = [...new Map(valid.map(row => [row.phone!.replace(/[\\s()-]/g, ""), row])).values()];
   if (!deduped.length) return NextResponse.json({ error: "No active recipients with valid phone numbers were found. Add phone numbers to user profiles first." }, { status: 400 });
 
