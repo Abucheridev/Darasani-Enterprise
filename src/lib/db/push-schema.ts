@@ -16,8 +16,8 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
 
 export const pushPreferences = pgTable("push_preferences", {
   id: uuid("id").defaultRandom().primaryKey(),
-  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  schoolId: uuid("school_id").notNull(),
+  userId: uuid("user_id").notNull(),
   category: varchar("category", { length: 32 }).notNull(),
   enabled: boolean("enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
