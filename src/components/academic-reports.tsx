@@ -24,7 +24,7 @@ const muted: React.CSSProperties = { color: "#66758c", fontSize: 12 };
 const th: React.CSSProperties = { padding: "10px 9px", borderBottom: "1px solid #e7edf3", textAlign: "left", fontSize: 11, color: "#66758c", whiteSpace: "nowrap" };
 const td: React.CSSProperties = { padding: "11px 9px", borderBottom: "1px solid #eef1f4", fontSize: 12, whiteSpace: "nowrap" };
 
-export default function AcademicReports() {
+export default function AcademicReports({ audience = "staff" }: { audience?: "staff" | "student" | "parent" }) {
   const [data, setData] = useState<ReportData | null>(null);
   const [classId, setClassId] = useState("");
   const [yearId, setYearId] = useState("");
@@ -89,9 +89,14 @@ export default function AcademicReports() {
   }, [data]);
 
   const summary = data?.summary;
+  const scopeDescription = audience === "student"
+    ? "This report contains only your own academic records and published competency evidence."
+    : audience === "parent"
+      ? "This report contains only learners linked to your parent account and records available to parents."
+      : "Teachers only see their allocated classes and subjects; school administrators can review school-wide records.";
   return <section style={{ display: "grid", gap: 16, marginTop: 22 }}>
     <div style={{ ...card, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", justifyContent: "space-between" }}>
-      <div><strong>Report filters</strong><p style={{ ...muted, margin: "5px 0 0" }}>Filter by academic year and class. Teachers only see their allocated classes.</p></div>
+      <div><strong>Report filters</strong><p style={{ ...muted, margin: "5px 0 0" }}>Filter by academic year and class. {scopeDescription}</p></div>
       <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
         <label style={{ display: "grid", gap: 5, fontSize: 11, color: "#526178" }}>Academic year
           <select value={yearId} onChange={e => { setYearId(e.target.value); void load(classId, e.target.value); }} style={{ minWidth: 150, padding: 10, border: "1px solid #dce4eb", borderRadius: 8, background: "#fff" }}>

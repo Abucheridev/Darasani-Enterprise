@@ -11,9 +11,10 @@ import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
 import CompetencyPortfolio from "@/components/competency-portfolio";
 import LearningAssistant from "@/components/learning-assistant";
+import AcademicReports from "@/components/academic-reports";
 
 export const dynamic = "force-dynamic";
-type StudentView = "overview" | "schedule" | "learning" | "portfolio" | "notifications" | "assistant";
+type StudentView = "overview" | "schedule" | "learning" | "portfolio" | "notifications" | "assistant" | "reports";
 
 export default async function StudentWorkspacePage({
   searchParams,
@@ -22,7 +23,7 @@ export default async function StudentWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: StudentView[] = ["overview", "schedule", "learning", "portfolio", "notifications", "assistant"];
+  const validViews: StudentView[] = ["overview", "schedule", "learning", "portfolio", "notifications", "assistant", "reports"];
   const view: StudentView = validViews.includes(requestedView as StudentView) ? requestedView as StudentView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -89,6 +90,14 @@ export default async function StudentWorkspacePage({
             <div className="eyebrow">My learning development</div>
             <h1>My competency portfolio</h1>
             <CompetencyPortfolio role="student" />
+          </>
+        ) : null}
+
+        {view === "reports" ? (
+          <>
+            <div className="eyebrow">My academic performance</div>
+            <h1>My academic reports</h1>
+            <AcademicReports audience="student" />
           </>
         ) : null}
 
