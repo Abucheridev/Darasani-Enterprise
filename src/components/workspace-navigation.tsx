@@ -3,55 +3,62 @@
 import { useEffect, useState } from "react";
 
 type Role = "school_admin" | "teacher" | "student" | "parent";
+type MenuItem = { key: string; label: string; href: string; icon: string };
 
-const menus: Record<Role, { title: string; items: { label: string; href: string; icon: string }[] }> = {
+const menus: Record<Role, { title: string; items: MenuItem[] }> = {
   school_admin: {
     title: "School administration",
     items: [
-      { label: "Overview", href: "/dashboard", icon: "⌂" },
-      { label: "Academic administration", href: "/dashboard/academics", icon: "▦" },
-      { label: "People management", href: "/dashboard/people", icon: "♙" },
-      { label: "Curriculum & subjects", href: "/dashboard/curriculum", icon: "▤" },
-      { label: "Attendance", href: "/dashboard/attendance", icon: "✓" },
-      { label: "Timetable", href: "/dashboard/timetable", icon: "▦" },
-      { label: "Assessments & results", href: "/dashboard/assessments", icon: "▧" },
-      { label: "Communications", href: "/dashboard/communications", icon: "◉" },
-      { label: "Bulk messaging", href: "/dashboard/bulk-messaging", icon: "✉" },
+      { key: "overview", label: "Overview", href: "/dashboard", icon: "⌂" },
+      { key: "academics", label: "Academic administration", href: "/dashboard/academics", icon: "▦" },
+      { key: "people", label: "People management", href: "/dashboard/people", icon: "♙" },
+      { key: "curriculum", label: "Curriculum & subjects", href: "/dashboard/curriculum", icon: "▤" },
+      { key: "attendance", label: "Attendance", href: "/dashboard/attendance", icon: "✓" },
+      { key: "timetable", label: "Timetable", href: "/dashboard/timetable", icon: "▦" },
+      { key: "assessments", label: "Assessments & results", href: "/dashboard/assessments", icon: "▧" },
+      { key: "communications", label: "Communications", href: "/dashboard/communications", icon: "◉" },
+      { key: "bulk-messaging", label: "Bulk messaging", href: "/dashboard/bulk-messaging", icon: "✉" },
     ],
   },
   teacher: {
     title: "Teacher workspace",
     items: [
-      { label: "Overview", href: "/teacher", icon: "⌂" },
-      { label: "My classes", href: "/teacher#my-classes", icon: "♙" },
-      { label: "Timetable", href: "/teacher#schedule", icon: "▦" },
-      { label: "Attendance", href: "/teacher#attendance", icon: "✓" },
-      { label: "Assessments & results", href: "/teacher#assessments", icon: "▧" },
-      { label: "Schemes of work & lesson plans", href: "/teacher#planning", icon: "▤" },
-      { label: "Notifications", href: "/teacher#notifications", icon: "◉" },
+      { key: "overview", label: "Overview", href: "/teacher", icon: "⌂" },
+      { key: "classes", label: "My classes", href: "/teacher?view=classes", icon: "♙" },
+      { key: "schedule", label: "Timetable", href: "/teacher?view=schedule", icon: "▦" },
+      { key: "attendance", label: "Attendance", href: "/teacher?view=attendance", icon: "✓" },
+      { key: "assessments", label: "Assessments & results", href: "/teacher?view=assessments", icon: "▧" },
+      { key: "planning", label: "Schemes of work & lesson plans", href: "/teacher?view=planning", icon: "▤" },
+      { key: "notifications", label: "Notifications", href: "/teacher?view=notifications", icon: "◉" },
     ],
   },
   student: {
     title: "Student workspace",
     items: [
-      { label: "Overview", href: "/student", icon: "⌂" },
-      { label: "My timetable", href: "/student#schedule", icon: "▦" },
-      { label: "Assignments & results", href: "/student#learning", icon: "▧" },
-      { label: "Notifications", href: "/student#notifications", icon: "◉" },
+      { key: "overview", label: "Overview", href: "/student", icon: "⌂" },
+      { key: "schedule", label: "My timetable", href: "/student?view=schedule", icon: "▦" },
+      { key: "learning", label: "Assignments & results", href: "/student?view=learning", icon: "▧" },
+      { key: "notifications", label: "Notifications", href: "/student?view=notifications", icon: "◉" },
     ],
   },
   parent: {
     title: "Parent workspace",
     items: [
-      { label: "Overview", href: "/parent", icon: "⌂" },
-      { label: "My children", href: "/parent#children", icon: "♙" },
-      { label: "Attendance & progress", href: "/parent#progress", icon: "▧" },
-      { label: "Notifications", href: "/parent#notifications", icon: "◉" },
+      { key: "overview", label: "Overview", href: "/parent", icon: "⌂" },
+      { key: "children", label: "My children", href: "/parent?view=children", icon: "♙" },
+      { key: "progress", label: "Attendance & progress", href: "/parent?view=progress", icon: "▧" },
+      { key: "notifications", label: "Notifications", href: "/parent?view=notifications", icon: "◉" },
     ],
   },
 };
 
-export default function WorkspaceNavigation({ role }: { role: Role }) {
+export default function WorkspaceNavigation({
+  role,
+  currentView = "overview",
+}: {
+  role: Role;
+  currentView?: string;
+}) {
   const [open, setOpen] = useState(false);
   const menu = menus[role];
 
@@ -87,14 +94,19 @@ export default function WorkspaceNavigation({ role }: { role: Role }) {
             </div>
             <nav className="workspace-menu-items">
               {menu.items.map((item) => (
-                <a key={item.href} href={item.href} onClick={() => setOpen(false)}>
+                <a
+                  key={item.key}
+                  href={item.href}
+                  aria-current={currentView === item.key ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                >
                   <span className="workspace-menu-icon" aria-hidden="true">{item.icon}</span>
                   <span>{item.label}</span>
                   <span className="workspace-menu-chevron" aria-hidden="true">›</span>
                 </a>
               ))}
             </nav>
-            <div className="workspace-menu-footer">Your access is determined by your school role.</div>
+            <div className="workspace-menu-footer">Select a module to display it on your workspace.</div>
           </aside>
         </div>
       ) : null}
