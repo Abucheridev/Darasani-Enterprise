@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Academic reports are available to school administrators and teachers." }, { status: 403 });
 
   const schoolId = membership.schoolId;
-  let allowedClassIds: string[] | null = null;
+  let allowedClassIds: string[] | null = null;\n  let allowedSubjectIds: string[] | null = null;
   if (membership.role === "teacher") {
     const [profile] = await db.select({ id: staffProfiles.id }).from(staffProfiles)
       .where(and(eq(staffProfiles.userId, session.user.id), eq(staffProfiles.schoolId, schoolId),
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     if (!profile) return NextResponse.json({ error: "Your active teaching profile was not found." }, { status: 403 });
     const allocations = await db.select({ classId: classSubjects.classId }).from(classSubjects)
       .where(and(eq(classSubjects.schoolId, schoolId), eq(classSubjects.teacherProfileId, profile.id)));
-    allowedClassIds = [...new Set(allocations.map(row => row.classId))];
+    allowedClassIds = [...new Set(allocations.map(row => row.classId))];\n    allowedSubjectIds = [...new Set((await db.select({ subjectId: classSubjects.subjectId }).from(classSubjects)\n      .where(and(eq(classSubjects.schoolId, schoolId), eq(classSubjects.teacherProfileId, profile.id)))).map(row => row.subjectId))];
   }
 
   const params = new URL(request.url).searchParams;
@@ -105,7 +105,7 @@ export async function GET(request: Request) {
       .innerJoin(assessments, and(eq(assessmentResults.assessmentId, assessments.id),
         eq(assessments.schoolId, schoolId), eq(assessments.status, "published")))
       .innerJoin(schoolSubjects, eq(assessments.subjectId, schoolSubjects.id))
-      .where(and(eq(assessmentResults.schoolId, schoolId), inArray(assessmentResults.enrollmentId, enrollmentIds))),
+      .where(and(eq(assessmentResults.schoolId, schoolId), inArray(assessmentResults.enrollmentId, enrollmentIds),\n        ...(allowedSubjectIds ? [inArray(assessments.subjectId, allowedSubjectIds)] : []))),
     db.select({
       enrollmentId: studentAttendance.enrollmentId, studentId: studentAttendance.studentId,
       status: studentAttendance.status,
@@ -118,7 +118,7 @@ export async function GET(request: Request) {
     }).from(learnerCompetencyRecords)
       .where(and(eq(learnerCompetencyRecords.schoolId, schoolId),
         eq(learnerCompetencyRecords.publicationStatus, "published"),
-        inArray(learnerCompetencyRecords.enrollmentId, enrollmentIds))),
+        inArray(learnerCompetencyRecords.enrollmentId, enrollmentIds),\n        ...(allowedSubjectIds ? [inArray(learnerCompetencyRecords.subjectId, allowedSubjectIds)] : []))),
   ]);
 
   const scoreByEnrollment = new Map<string, { sum: number; count: number }>();
