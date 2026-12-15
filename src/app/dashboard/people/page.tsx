@@ -8,6 +8,7 @@ import {
   schools, staffProfiles, studentEnrollments, studentGuardians, students,
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 import PeopleManagement from "@/components/people-management";
 import ParentGuardianManagement from "@/components/parent-guardian-management";
 import SchoolPeopleActions from "@/components/school-people-actions";
@@ -71,6 +72,7 @@ export default async function PeoplePage() {
   return (
     <main className="workspace-page">
       <header className="workspace-header">
+        <WorkspaceNavigation role="school_admin" />
         <a className="auth-brand" href="/dashboard"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
         <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
       </header>

@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, schools, academicYears, classes } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function DashboardPage() {
   return (
     <main className="workspace-page">
       <header className="workspace-header">
+        <WorkspaceNavigation role="school_admin" />
         <a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
         <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
       </header>
@@ -56,7 +58,7 @@ export default async function DashboardPage() {
           <div><span>Account role</span><strong>School admin</strong></div>
           <div><span>School review</span><strong>{membership.schoolStatus === "pending" ? "Pending verification" : membership.schoolStatus}</strong></div>
         </div>
-        <div className="admin-overview">
+        <div className="admin-overview" id="overview">
           <a className="admin-module-card" href="/dashboard/academics"><span className="module-icon">01</span><div><strong>Academic administration</strong><p>Academic years, terms, grades, classes and streams.</p></div><span className="module-arrow">→</span></a>
           <a className="admin-module-card" href="/dashboard/people"><span className="module-icon">02</span><div><strong>People management</strong><p>Register learners, manage guardians and maintain teacher and staff records.</p></div><span className="module-arrow">→</span></a>
           <a className="admin-module-card" href="/dashboard/attendance"><span className="module-icon">03</span><div><strong>Attendance management</strong><p>Take daily class registers and monitor learner attendance.</p></div><span className="module-arrow">→</span></a>

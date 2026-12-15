@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, schools } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 import CommunicationsCenter from "@/components/communications-center";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function CommunicationsPage() {
 
   return <main className="workspace-page">
     <header className="workspace-header">
+        <WorkspaceNavigation role="school_admin" />
       <a className="auth-brand" href="/dashboard"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
       <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
     </header>

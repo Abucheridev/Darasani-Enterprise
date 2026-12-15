@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { schoolMemberships, schools } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 import AttendanceRegister from "@/components/attendance-register";
 export const dynamic = "force-dynamic";
 export default async function AttendancePage() {
@@ -17,6 +18,7 @@ export default async function AttendancePage() {
   if (membership.role !== "school_admin") redirect("/dashboard");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
   return <main className="workspace-page"><header className="workspace-header">
+        <WorkspaceNavigation role="school_admin" />
     <a className="auth-brand" href="/dashboard"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
     <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
   </header><section className="workspace-content">
