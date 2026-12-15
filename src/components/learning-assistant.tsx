@@ -85,7 +85,7 @@ export default function LearningAssistant({ role }: { role: "school_admin" | "te
       <label htmlFor="darasani-ai-question" style={{ fontSize: 11, color: "#526178", fontWeight: 700 }}>Your question</label>
       <textarea id="darasani-ai-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder={isStudent ? "What would you like help understanding?" : "What would you like to prepare or explore?"} rows={3} maxLength={4000} required style={{ width: "100%", resize: "vertical", border: "1px solid #e7edf3", borderRadius: 8, padding: 11, font: "inherit", fontSize: 13 }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ color: "#8a96a5", fontSize: 10 }}>Chat history stays in this browser session and is not saved to learner records.</span>
+        <span style={{ color: "#8a96a5", fontSize: 10 }}>Your message is sent to Google Gemini to generate a reply. Do not include passwords or confidential learner details. Chat history stays in this browser session and is not saved to learner records.</span>
         <button className="primary-button" disabled={busy || !question.trim()}>{busy ? "Thinking…" : "Ask Darasani AI"}</button>
       </div>
     </form>
