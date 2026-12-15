@@ -17,7 +17,18 @@ import TeacherPlanning from "@/components/teacher-planning";
 
 export const dynamic = "force-dynamic";
 
-export default async function TeacherWorkspacePage() {
+type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "notifications";
+
+export default async function TeacherWorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const params = await searchParams;
+  const requestedView = params.view ?? "overview";
+  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "notifications"];
+  const view: TeacherView = validViews.includes(requestedView as TeacherView) ? requestedView as TeacherView : "overview";
+
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
 
@@ -97,89 +108,114 @@ export default async function TeacherWorkspacePage() {
     };
   });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+  const displayName = profile?.fullName || session.user.name;
 
   return (
     <main className="workspace-page">
       <header className="workspace-header">
-        <WorkspaceNavigation role="teacher" />
+        <WorkspaceNavigation role="teacher" currentView={view} />
         <a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
-        <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
+        <div className="workspace-user"><span>{displayName}</span><SignOutButton /></div>
       </header>
       <section className="workspace-content">
-        <div className="eyebrow">Teacher workspace</div>
-        <h1>Welcome, {profile?.fullName || session.user.name}</h1>
-        <p className="auth-muted">{membership.schoolName}</p>
-        <div className="workspace-status">
-          <div><span>Account role</span><strong>Teacher</strong></div>
-          <div><span>Staff number</span><strong>{profile?.staffNumber || "Profile pending"}</strong></div>
-          <div><span>Assigned classes</span><strong>{classGroups.length}</strong></div>
-        </div>
-        {profile && (profile.department || profile.jobTitle) ? (
-          <p className="auth-muted">{[profile.jobTitle, profile.department].filter(Boolean).join(" · ")}</p>
-        ) : null}
-        <div className="workspace-notice" id="my-classes">
-          <strong>My classes and learners</strong>
-          <p>Only classes and learning areas assigned to your teacher profile by the school administrator appear here. Learner lists are read-only.</p>
-        </div>
-        <section id="notifications" style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={membership.schoolName} /></section>
-        {classGroups.length ? (
-          <div className="admin-overview">
-            {classGroups.map((group) => (
-              <section className="admin-module-card" key={group.id}>
-                <span className="module-icon">▤</span>
-                <div style={{ width: "100%" }}>
-                  <strong>{group.grade} · {group.name}{group.stream ? " · " + group.stream : ""}</strong>
-                  <p>{group.subjects.join(" · ")}</p>
-                  <small>{group.year} · {group.learners.length} active learners</small>
-                  {group.learners.length ? (
-                    <details style={{ marginTop: "12px" }}>
-                      <summary style={{ cursor: "pointer", fontWeight: 600 }}>View class register</summary>
-                      <div style={{ overflowX: "auto", marginTop: "10px" }}>
-                        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                          <thead><tr><th style={{ padding: "8px 6px" }}>Learner</th><th style={{ padding: "8px 6px" }}>Admission no.</th></tr></thead>
-                          <tbody>
-                            {group.learners.map((learner) => (
-                              <tr key={learner.studentId}>
-                                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.fullName}</td>
-                                <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.admissionNumber}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </details>
-                  ) : <p className="auth-muted">No active learners are enrolled in this class yet.</p>}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <div className="workspace-notice">
-            <strong>No class or subject allocations yet</strong>
-            <p>Your school administrator needs to assign learning areas and classes to your teacher profile. Once assigned, they will appear here.</p>
-          </div>
-        )}
-        {classGroups.length > 0 ? (
+        {view === "overview" ? (
           <>
-            <section id="schedule" style={{ marginTop: "28px" }}><div className="eyebrow">My schedule</div><h2>Weekly timetable</h2><TimetableManager /></section>
-            <section id="attendance" style={{ marginTop: "28px" }}>
-              <div className="eyebrow">Teaching tools</div>
-              <h2>Class attendance</h2>
-              <p className="auth-muted">Record daily attendance only for classes assigned to you. School administrators retain full attendance oversight.</p>
-              <AttendanceRegister schoolName={membership.schoolName} today={today} />
-            </section>
-            <section id="assessments" style={{ marginTop: "34px" }}>
-              <div className="eyebrow">Teaching & assessment</div>
-              <h2>Assignments, tests & results</h2>
-              <p className="auth-muted">Create work for your allocated subjects, publish it to learners, and record marks and feedback.</p>
-              <AssessmentManager schoolName={membership.schoolName} />
-            </section>
-            <section id="planning" style={{ marginTop: "34px" }}>
-              <div className="eyebrow">Teacher preparation</div>
-              <h2>Schemes of work & lesson planning</h2>
-              <p className="auth-muted">Prepare term coverage, weekly learning activities, lesson outcomes and teaching reflections.</p>
-              <TeacherPlanning />
-            </section>
+            <div className="eyebrow">Teacher workspace</div>
+            <h1>Welcome, {displayName}</h1>
+            <p className="auth-muted">{membership.schoolName}</p>
+            <div className="workspace-status">
+              <div><span>Account role</span><strong>Teacher</strong></div>
+              <div><span>Staff number</span><strong>{profile?.staffNumber || "Profile pending"}</strong></div>
+              <div><span>Assigned classes</span><strong>{classGroups.length}</strong></div>
+            </div>
+            <div className="workspace-notice">
+              <strong>Your teaching workspace</strong>
+              <p>Choose a module from the Menu to open only that part of your workspace. Your classes, timetable, attendance, assessments and lesson planning are kept in separate views.</p>
+            </div>
+          </>
+        ) : null}
+
+        {view === "classes" ? (
+          <>
+            <div className="eyebrow">My teaching</div>
+            <h1>My classes and learners</h1>
+            <p className="auth-muted">Only classes and learning areas assigned to your teacher profile are shown. Learner lists are read-only.</p>
+            {classGroups.length ? (
+              <div className="admin-overview">
+                {classGroups.map((group) => (
+                  <section className="admin-stat-card" key={group.id}>
+                    <strong>{group.grade} · {group.name}{group.stream ? " · " + group.stream : ""}</strong>
+                    <p>{group.subjects.join(" · ")}</p>
+                    <small>{group.year} · {group.learners.length} active learners</small>
+                    {group.learners.length ? (
+                      <details style={{ marginTop: "12px" }}>
+                        <summary style={{ cursor: "pointer", fontWeight: 600 }}>View class register</summary>
+                        <div style={{ overflowX: "auto", marginTop: "10px" }}>
+                          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                            <thead><tr><th style={{ padding: "8px 6px" }}>Learner</th><th style={{ padding: "8px 6px" }}>Admission no.</th></tr></thead>
+                            <tbody>
+                              {group.learners.map((learner) => (
+                                <tr key={learner.studentId}>
+                                  <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.fullName}</td>
+                                  <td style={{ padding: "8px 6px", borderTop: "1px solid var(--border, #e5e7eb)" }}>{learner.admissionNumber}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </details>
+                    ) : <p className="auth-muted">No active learners are enrolled in this class yet.</p>}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className="workspace-notice">
+                <strong>No class or subject allocations yet</strong>
+                <p>Your school administrator needs to assign learning areas and classes to your teacher profile. Once assigned, they will appear here.</p>
+              </div>
+            )}
+          </>
+        ) : null}
+
+        {view === "schedule" ? (
+          <>
+            <div className="eyebrow">My schedule</div>
+            <h1>Weekly timetable</h1>
+            {classGroups.length ? <TimetableManager /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Your timetable will appear after the school administrator assigns your classes and subjects.</p></div>}
+          </>
+        ) : null}
+
+        {view === "attendance" ? (
+          <>
+            <div className="eyebrow">Teaching tools</div>
+            <h1>Class attendance</h1>
+            <p className="auth-muted">Record daily attendance only for classes assigned to you.</p>
+            {classGroups.length ? <AttendanceRegister schoolName={membership.schoolName} today={today} /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Attendance registers will be available after classes are assigned to you.</p></div>}
+          </>
+        ) : null}
+
+        {view === "assessments" ? (
+          <>
+            <div className="eyebrow">Teaching & assessment</div>
+            <h1>Assignments, tests & results</h1>
+            <p className="auth-muted">Create work for your allocated subjects, publish it to learners, and record marks and feedback.</p>
+            {classGroups.length ? <AssessmentManager schoolName={membership.schoolName} /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Assessment tools will be available after classes and subjects are assigned to you.</p></div>}
+          </>
+        ) : null}
+
+        {view === "planning" ? (
+          <>
+            <div className="eyebrow">Teacher preparation</div>
+            <h1>Schemes of work & lesson planning</h1>
+            {classGroups.length ? <TeacherPlanning /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Lesson planning will be available after your teaching allocations are set up.</p></div>}
+          </>
+        ) : null}
+
+        {view === "notifications" ? (
+          <>
+            <div className="eyebrow">School updates</div>
+            <h1>Notifications</h1>
+            <CommunicationsCenter schoolName={membership.schoolName} />
           </>
         ) : null}
       </section>
