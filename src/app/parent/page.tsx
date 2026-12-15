@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { academicYears, classes, guardians, schoolMemberships, schools, studentEnrollments, studentGuardians, students, schoolGradeLevels, studentAttendance } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 import AssessmentProgress from "@/components/assessment-progress";
 import CommunicationsCenter from "@/components/communications-center";
 
@@ -66,7 +67,8 @@ export default async function ParentHome() {
     attendanceByChild.set(record.studentId, current);
   }
 
-  return <main className="workspace-page"><header className="workspace-header"><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Parent workspace</div><h1>Welcome, {session.user.name}</h1><p className="auth-muted">Your linked learner records, attendance and assessment updates.</p>{memberships.map(s => <h2 key={s.schoolId}>{s.schoolName}</h2>)}{childRows.length ? childRows.map(child => {
+  return <main className="workspace-page"><header className="workspace-header">
+        <WorkspaceNavigation role="parent" /><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Parent workspace</div><h1>Welcome, {session.user.name}</h1><p className="auth-muted">Your linked learner records, attendance and assessment updates.</p><div id="children" />{memberships.map(s => <h2 key={s.schoolId}>{s.schoolName}</h2>)}<div id="progress" />{childRows.length ? childRows.map(child => {
     const records = attendanceByChild.get(child.id) ?? [];
     const counts = records.reduce((total, record) => {
       total[record.status] = (total[record.status] ?? 0) + 1;
@@ -96,5 +98,5 @@ export default async function ParentHome() {
         </> : <p className="auth-muted">No attendance records have been published for this learner yet. Once the school records attendance, updates will appear here.</p>}
       </div>
     </article>;
-  }) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}<section style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={memberships[0]?.schoolName || "School"} /></section><AssessmentProgress schoolIds={schoolIds} learners={childRows.map(child => ({ id: child.id, name: child.name, admissionNumber: child.admission }))} /></section></main>;
+  }) : <div className="workspace-notice"><strong>No learner records linked yet</strong><p>Contact your school administrator to link your parent account to a learner.</p></div>}<section id="notifications" style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={memberships[0]?.schoolName || "School"} /></section><AssessmentProgress schoolIds={schoolIds} learners={childRows.map(child => ({ id: child.id, name: child.name, admissionNumber: child.admission }))} /></section></main>;
 }
