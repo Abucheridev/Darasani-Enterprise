@@ -8,6 +8,7 @@ import {
   schoolSubjects, schoolGradeLevels, academicYears, studentEnrollments, students,
 } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
+import WorkspaceNavigation from "@/components/workspace-navigation";
 import AttendanceRegister from "@/components/attendance-register";
 import AssessmentManager from "@/components/assessment-manager";
 import TimetableManager from "@/components/timetable-manager";
@@ -100,6 +101,7 @@ export default async function TeacherWorkspacePage() {
   return (
     <main className="workspace-page">
       <header className="workspace-header">
+        <WorkspaceNavigation role="teacher" />
         <a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
         <div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div>
       </header>
@@ -115,11 +117,11 @@ export default async function TeacherWorkspacePage() {
         {profile && (profile.department || profile.jobTitle) ? (
           <p className="auth-muted">{[profile.jobTitle, profile.department].filter(Boolean).join(" · ")}</p>
         ) : null}
-        <div className="workspace-notice">
+        <div className="workspace-notice" id="my-classes">
           <strong>My classes and learners</strong>
           <p>Only classes and learning areas assigned to your teacher profile by the school administrator appear here. Learner lists are read-only.</p>
         </div>
-        <section style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={membership.schoolName} /></section>
+        <section id="notifications" style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={membership.schoolName} /></section>
         {classGroups.length ? (
           <div className="admin-overview">
             {classGroups.map((group) => (
@@ -159,20 +161,20 @@ export default async function TeacherWorkspacePage() {
         )}
         {classGroups.length > 0 ? (
           <>
-            <section style={{ marginTop: "28px" }}><div className="eyebrow">My schedule</div><h2>Weekly timetable</h2><TimetableManager /></section>
-            <section style={{ marginTop: "28px" }}>
+            <section id="schedule" style={{ marginTop: "28px" }}><div className="eyebrow">My schedule</div><h2>Weekly timetable</h2><TimetableManager /></section>
+            <section id="attendance" style={{ marginTop: "28px" }}>
               <div className="eyebrow">Teaching tools</div>
               <h2>Class attendance</h2>
               <p className="auth-muted">Record daily attendance only for classes assigned to you. School administrators retain full attendance oversight.</p>
               <AttendanceRegister schoolName={membership.schoolName} today={today} />
             </section>
-            <section style={{ marginTop: "34px" }}>
+            <section id="assessments" style={{ marginTop: "34px" }}>
               <div className="eyebrow">Teaching & assessment</div>
               <h2>Assignments, tests & results</h2>
               <p className="auth-muted">Create work for your allocated subjects, publish it to learners, and record marks and feedback.</p>
               <AssessmentManager schoolName={membership.schoolName} />
             </section>
-            <section style={{ marginTop: "34px" }}>
+            <section id="planning" style={{ marginTop: "34px" }}>
               <div className="eyebrow">Teacher preparation</div>
               <h2>Schemes of work & lesson planning</h2>
               <p className="auth-muted">Prepare term coverage, weekly learning activities, lesson outcomes and teaching reflections.</p>
