@@ -67,6 +67,27 @@ export default function AcademicReports() {
     URL.revokeObjectURL(url);
   }
 
+  const classSummaries = useMemo(() => {
+    if (!data) return [];
+    const groups = new Map<string, { label: string; learners: number; scoreTotal: number; scoreCount: number; attendanceTotal: number; attendanceCount: number }>();
+    for (const row of data.learners) {
+      const key = row.grade + "|" + row.className + "|" + row.yearName;
+      const group = groups.get(key) ?? {
+        label: row.grade + " · " + row.className + (row.stream ? " " + row.stream : "") + " · " + row.yearName,
+        learners: 0, scoreTotal: 0, scoreCount: 0, attendanceTotal: 0, attendanceCount: 0,
+      };
+      group.learners++;
+      if (row.averageScore !== null) { group.scoreTotal += row.averageScore; group.scoreCount++; }
+      if (row.attendanceRate !== null) { group.attendanceTotal += row.attendanceRate; group.attendanceCount++; }
+      groups.set(key, group);
+    }
+    return [...groups.values()].map(group => ({
+      label: group.label, learners: group.learners,
+      averageScore: group.scoreCount ? Math.round(group.scoreTotal / group.scoreCount * 10) / 10 : null,
+      attendanceRate: group.attendanceCount ? Math.round(group.attendanceTotal / group.attendanceCount * 10) / 10 : null,
+    })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [data]);
+
   const summary = data?.summary;
   return <section style={{ display: "grid", gap: 16, marginTop: 22 }}>
     <div style={{ ...card, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", justifyContent: "space-between" }}>
@@ -106,6 +127,10 @@ export default function AcademicReports() {
       <div style={{ ...card, overflowX: "auto" }}>
         <strong>Subject performance</strong><p style={muted}>Average percentage across published assessments with recorded marks.</p>
         {data.subjects.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={th}>Subject</th><th style={th}>Average score</th><th style={th}>Marks recorded</th></tr></thead><tbody>{data.subjects.map(s => <tr key={s.id}><td style={td}>{s.name}</td><td style={td}>{s.averageScore}%</td><td style={td}>{s.assessmentsMarked}</td></tr>)}</tbody></table> : <p style={muted}>No published assessment marks are available for this selection.</p>}
+      </div>
+      <div style={{ ...card, overflowX: "auto" }}>
+        <strong>Class performance</strong><p style={muted}>Average learner results and attendance by class in the selected report scope.</p>
+        {classSummaries.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={th}>Class</th><th style={th}>Learners</th><th style={th}>Average score</th><th style={th}>Attendance</th></tr></thead><tbody>{classSummaries.map(group => <tr key={group.label}><td style={td}>{group.label}</td><td style={td}>{group.learners}</td><td style={td}>{group.averageScore === null ? "—" : group.averageScore + "%"}</td><td style={td}>{group.attendanceRate === null ? "—" : group.attendanceRate + "%"}</td></tr>)}</tbody></table> : <p style={muted}>No class data is available for this selection.</p>}
       </div>
       <div style={{ ...card, overflowX: "auto" }}>
         <strong>Learner academic reports</strong><p style={muted}>Assessment performance, attendance and published competency evidence per learner.</p>
