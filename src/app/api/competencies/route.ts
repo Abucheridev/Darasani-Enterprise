@@ -80,13 +80,20 @@ export async function GET() {
         ? and(eq(classSubjects.schoolId, schoolId), eq(classSubjects.teacherProfileId, teacherProfileId))
         : eq(classSubjects.schoolId, schoolId))
       .orderBy(asc(schoolGradeLevels.grade), asc(classes.name), asc(schoolSubjects.name));
-    const classIds = [...new Set(allocations.map(row => row.classId))];
-    if (classIds.length) {
+    if (membership.role === "school_admin") {
       const enrollments = await db.select({ studentId: students.id }).from(studentEnrollments)
         .innerJoin(students, eq(studentEnrollments.studentId, students.id))
-        .where(and(eq(studentEnrollments.schoolId, schoolId), inArray(studentEnrollments.classId, classIds),
-          eq(studentEnrollments.status, "active"), eq(students.status, "active")));
+        .where(and(eq(studentEnrollments.schoolId, schoolId), eq(studentEnrollments.status, "active"), eq(students.status, "active")));
       learnerIds = [...new Set(enrollments.map(row => row.studentId))];
+    } else {
+      const classIds = [...new Set(allocations.map(row => row.classId))];
+      if (classIds.length) {
+        const enrollments = await db.select({ studentId: students.id }).from(studentEnrollments)
+          .innerJoin(students, eq(studentEnrollments.studentId, students.id))
+          .where(and(eq(studentEnrollments.schoolId, schoolId), inArray(studentEnrollments.classId, classIds),
+            eq(studentEnrollments.status, "active"), eq(students.status, "active")));
+        learnerIds = [...new Set(enrollments.map(row => row.studentId))];
+      }
     }
   }
 
