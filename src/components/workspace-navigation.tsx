@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type Role = "school_admin" | "teacher" | "student" | "parent";
 type MenuItem = { key: string; label: string; href: string; icon: string };
@@ -61,6 +62,10 @@ export default function WorkspaceNavigation({
 }) {
   const [open, setOpen] = useState(false);
   const menu = menus[role];
+  const pathname = usePathname();
+  const activeKey = role === "school_admin"
+    ? menu.items.find((item) => item.href === pathname)?.key ?? currentView
+    : currentView;
 
   useEffect(() => {
     if (!open) return;
@@ -97,7 +102,7 @@ export default function WorkspaceNavigation({
                 <a
                   key={item.key}
                   href={item.href}
-                  aria-current={currentView === item.key ? "page" : undefined}
+                  aria-current={activeKey === item.key ? "page" : undefined}
                   onClick={() => setOpen(false)}
                 >
                   <span className="workspace-menu-icon" aria-hidden="true">{item.icon}</span>
