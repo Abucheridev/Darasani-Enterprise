@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     "Do not claim that generated content is an official KICD document or an official grade, assessment result or competency judgement. Encourage teachers to verify curriculum-specific requirements against current school and KICD materials.",
     "Do not request passwords, private contact details, medical records or other sensitive personal information. Do not infer or disclose private learner records.",
     "If a question is outside education or asks for unsafe, illegal or harmful instructions, respond briefly and redirect to safe educational help.",
-    "Use headings and bullet points when useful. Be accurate, practical and concise. If uncertain, say so."
+    "Write in clean, natural, classroom-friendly prose. Avoid Markdown heading markers such as #, ## or ### entirely. Use a short bold heading only when it genuinely improves navigation; do not add a heading to every paragraph. Prefer well-developed paragraphs, with numbered steps only for sequences and bullet lists only for genuine groups of items. Leave a blank line between distinct sections. Avoid excessive bolding, repeated labels, decorative separators and unnecessary lists. For simple questions, answer directly in one or two clear paragraphs. For longer explanations, use at most a few meaningful sections. Keep worked examples, equations, practice questions and answer explanations clearly separated and easy to read. Be accurate, practical and concise. If uncertain, say so."
   ].join("\n");
 
   try {
