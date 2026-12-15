@@ -8,6 +8,7 @@ import SignOutButton from "@/components/sign-out-button";
 import WorkspaceNavigation from "@/components/workspace-navigation";
 import AssessmentProgress from "@/components/assessment-progress";
 import CommunicationsCenter from "@/components/communications-center";
+import CompetencyPortfolio from "@/components/competency-portfolio";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const statusLabels: Record<string, string> = {
   late: "Late",
   excused: "Excused",
 };
-type ParentView = "overview" | "children" | "progress" | "notifications";
+type ParentView = "overview" | "children" | "progress" | "portfolio" | "notifications";
 
 export default async function ParentHome({
   searchParams,
@@ -26,7 +27,7 @@ export default async function ParentHome({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: ParentView[] = ["overview", "children", "progress", "notifications"];
+  const validViews: ParentView[] = ["overview", "children", "progress", "portfolio", "notifications"];
   const view: ParentView = validViews.includes(requestedView as ParentView) ? requestedView as ParentView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -166,6 +167,14 @@ export default async function ParentHome({
               <h2>Assignments & results</h2>
               <AssessmentProgress schoolIds={schoolIds} learners={childRows.map(child => ({ id: child.id, name: child.name, admissionNumber: child.admission }))} />
             </div>
+          </>
+        ) : null}
+
+        {view === "portfolio" ? (
+          <>
+            <div className="eyebrow">Learner development</div>
+            <h1>Children’s competency portfolios</h1>
+            <CompetencyPortfolio role="parent" />
           </>
         ) : null}
 
