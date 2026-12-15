@@ -31,7 +31,7 @@ export default function LearningAssistant({ role }: { role: "school_admin" | "te
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The assistant could not respond.");
-      setMessages([...next, { role: "assistant", content: data.answer }].slice(-10));
+      const assistantMessage: Message = { role: "assistant", content: data.answer };\n      setMessages([...next, assistantMessage].slice(-10));
     } catch (e) {
       setMessages(next);
       setError(e instanceof Error ? e.message : "The assistant could not respond.");
