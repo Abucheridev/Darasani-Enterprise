@@ -38,6 +38,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Each message must contain valid text of up to 4,000 characters." }, { status: 400 });
     messages.push({ role: candidate.role as ChatMessage["role"], content: candidate.content.trim() });
   }
+  if (messages.reduce((total, message) => total + message.content.length, 0) > 12000)
+    return NextResponse.json({ error: "Please keep the recent conversation under 12,000 characters." }, { status: 400 });
   if (messages[messages.length - 1].role !== "user")
     return NextResponse.json({ error: "The latest message must be a learner or teacher question." }, { status: 400 });
 
