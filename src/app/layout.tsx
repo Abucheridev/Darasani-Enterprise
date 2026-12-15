@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./workspace-navigation.css";
 
 export const metadata: Metadata = {
   title: "Darasani Enterprise | School Management & Digital Learning",
