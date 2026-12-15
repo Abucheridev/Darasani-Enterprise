@@ -14,10 +14,11 @@ import AssessmentManager from "@/components/assessment-manager";
 import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
 import TeacherPlanning from "@/components/teacher-planning";
+import CompetencyPortfolio from "@/components/competency-portfolio";
 
 export const dynamic = "force-dynamic";
 
-type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "notifications";
+type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "competencies" | "notifications";
 
 export default async function TeacherWorkspacePage({
   searchParams,
@@ -26,7 +27,7 @@ export default async function TeacherWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "notifications"];
+  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "competencies", "notifications"];
   const view: TeacherView = validViews.includes(requestedView as TeacherView) ? requestedView as TeacherView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -208,6 +209,14 @@ export default async function TeacherWorkspacePage({
             <div className="eyebrow">Teacher preparation</div>
             <h1>Schemes of work & lesson planning</h1>
             {classGroups.length ? <TeacherPlanning /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Lesson planning will be available after your teaching allocations are set up.</p></div>}
+          </>
+        ) : null}
+
+        {view === "competencies" ? (
+          <>
+            <div className="eyebrow">CBE learner development</div>
+            <h1>Competency tracking & learner portfolios</h1>
+            <CompetencyPortfolio role="teacher" />
           </>
         ) : null}
 
