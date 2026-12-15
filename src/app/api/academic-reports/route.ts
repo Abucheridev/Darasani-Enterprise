@@ -4,8 +4,8 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import {
-  academicYears, assessmentResults, assessments, classes, classSubjects,
-  schoolGradeLevels, schoolMemberships, schoolSubjects, schools,
+  academicYears, assessmentResults, assessments, classes, classSubjects, guardians,
+  schoolGradeLevels, schoolMemberships, schoolSubjects, schools, studentGuardians,
   staffProfiles, studentAttendance, studentEnrollments, students,
 } from "@/lib/db/schema";
 import { learnerCompetencyRecords } from "@/lib/db/competency-schema";
@@ -24,12 +24,13 @@ export async function GET(request: Request) {
     .innerJoin(schools, eq(schools.id, schoolMemberships.schoolId))
     .where(and(eq(schoolMemberships.userId, session.user.id), eq(schoolMemberships.status, "active")))
     .limit(1);
-  if (!membership || !["school_admin", "teacher"].includes(membership.role))
-    return NextResponse.json({ error: "Academic reports are available to school administrators and teachers." }, { status: 403 });
+  if (!membership || !["school_admin", "teacher", "student", "parent"].includes(membership.role))
+    return NextResponse.json({ error: "Academic reports are not available to this account." }, { status: 403 });
 
   const schoolId = membership.schoolId;
   let allowedClassIds: string[] | null = null;
   let allowedSubjectIds: string[] | null = null;
+  let allowedStudentIds: string[] | null = null;
   if (membership.role === "teacher") {
     const [profile] = await db.select({ id: staffProfiles.id }).from(staffProfiles)
       .where(and(eq(staffProfiles.userId, session.user.id), eq(staffProfiles.schoolId, schoolId),
@@ -40,6 +41,27 @@ export async function GET(request: Request) {
     allowedClassIds = [...new Set(allocations.map(row => row.classId))];
     allowedSubjectIds = [...new Set((await db.select({ subjectId: classSubjects.subjectId }).from(classSubjects)
       .where(and(eq(classSubjects.schoolId, schoolId), eq(classSubjects.teacherProfileId, profile.id)))).map(row => row.subjectId))];
+  } else if (membership.role === "student") {
+    const [learner] = await db.select({ id: students.id }).from(students)
+      .where(and(eq(students.userId, session.user.id), eq(students.schoolId, schoolId), eq(students.status, "active"))).limit(1);
+    allowedStudentIds = learner ? [learner.id] : [];
+  } else if (membership.role === "parent") {
+    const guardianRows = await db.select({ id: guardians.id }).from(guardians)
+      .where(and(eq(guardians.userId, session.user.id), eq(guardians.schoolId, schoolId)));
+    const guardianIds = guardianRows.map(row => row.id);
+    const linkedRows = guardianIds.length ? await db.select({ studentId: studentGuardians.studentId }).from(studentGuardians)
+      .where(and(eq(studentGuardians.schoolId, schoolId), inArray(studentGuardians.guardianId, guardianIds))) : [];
+    allowedStudentIds = [...new Set(linkedRows.map(row => row.studentId))];
+  }
+  if (allowedStudentIds) {
+    if (!allowedStudentIds.length) return NextResponse.json({
+      schoolName: membership.schoolName, classes: [], years: [], summary: emptySummary(),
+      subjects: [], learners: [],
+    }, { headers: { "Cache-Control": "no-store" } });
+    const enrolments = await db.select({ classId: studentEnrollments.classId }).from(studentEnrollments)
+      .where(and(eq(studentEnrollments.schoolId, schoolId), inArray(studentEnrollments.studentId, allowedStudentIds),
+        inArray(studentEnrollments.status, ["active", "completed"])));
+    allowedClassIds = [...new Set(enrolments.map(row => row.classId))];
   }
 
   const params = new URL(request.url).searchParams;
@@ -77,6 +99,14 @@ export async function GET(request: Request) {
     subjects: [], learners: [],
   }, { headers: { "Cache-Control": "no-store" } });
 
+  const enrollmentFilters = [
+    eq(studentEnrollments.schoolId, schoolId),
+    inArray(studentEnrollments.status, ["active", "completed"]),
+    inArray(classes.id, chosenClasses),
+    inArray(academicYears.id, chosenYears),
+    inArray(students.status, ["active", "graduated"]),
+  ];
+  if (allowedStudentIds) enrollmentFilters.push(inArray(studentEnrollments.studentId, allowedStudentIds));
   const enrollmentRows = await db.select({
     enrollmentId: studentEnrollments.id, studentId: students.id, name: students.fullName,
     admissionNumber: students.admissionNumber, classId: classes.id, className: classes.name,
@@ -87,10 +117,7 @@ export async function GET(request: Request) {
     .innerJoin(classes, eq(studentEnrollments.classId, classes.id))
     .innerJoin(schoolGradeLevels, eq(classes.gradeLevelId, schoolGradeLevels.id))
     .innerJoin(academicYears, eq(studentEnrollments.academicYearId, academicYears.id))
-    .where(and(eq(studentEnrollments.schoolId, schoolId),
-      inArray(studentEnrollments.status, ["active", "completed"]),
-      inArray(classes.id, chosenClasses), inArray(academicYears.id, chosenYears),
-      inArray(students.status, ["active", "graduated"])))
+    .where(and(...enrollmentFilters))
     .orderBy(asc(schoolGradeLevels.grade), asc(classes.name), asc(students.fullName));
 
   const enrollmentIds = enrollmentRows.map(row => row.enrollmentId);
