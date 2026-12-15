@@ -1,8 +1,65 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} style={{ background: "#f1f4f7", borderRadius: 4, padding: "1px 4px" }}>{part.slice(1, -1)}</code>;
+    return part;
+  });
+}
+
+function FormattedAnswer({ content }: { content: string }) {
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line) { index += 1; continue; }
+
+    const heading = line.match(/^#{1,4}\s+(.+)$/);
+    if (heading) {
+      blocks.push(<h4 key={index} style={{ margin: "10px 0 2px", fontSize: 14, lineHeight: 1.4, color: "#172b4d" }}>{renderInline(heading[1])}</h4>);
+      index += 1;
+      continue;
+    }
+
+    if (/^([-*_])\1{2,}$/.test(line)) {
+      blocks.push(<hr key={index} style={{ border: 0, borderTop: "1px solid #e7edf3", margin: "8px 0" }} />);
+      index += 1;
+      continue;
+    }
+
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (unordered || ordered) {
+      const isOrdered = Boolean(ordered);
+      const items: string[] = [];
+      while (index < lines.length) {
+        const match = lines[index].trim().match(isOrdered ? /^\d+[.)]\s+(.+)$/ : /^[-*+]\s+(.+)$/);
+        if (!match) break;
+        items.push(match[1]);
+        index += 1;
+      }
+      const ListTag = isOrdered ? "ol" : "ul";
+      blocks.push(<ListTag key={blocks.length} style={{ margin: "4px 0 8px", paddingLeft: 22, display: "grid", gap: 4 }}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ListTag>);
+      continue;
+    }
+
+    const paragraph = [line];
+    index += 1;
+    while (index < lines.length && lines[index].trim() && !/^#{1,4}\s+/.test(lines[index].trim()) && !/^\s*[-*+]\s+/.test(lines[index]) && !/^\s*\d+[.)]\s+/.test(lines[index]) && !/^([-*_])\1{2,}$/.test(lines[index].trim())) {
+      paragraph.push(lines[index].trim());
+      index += 1;
+    }
+    blocks.push(<p key={blocks.length} style={{ margin: "0 0 9px" }}>{renderInline(paragraph.join(" "))}</p>);
+  }
+  return <div style={{ display: "grid", gap: 3 }}>{blocks}</div>;
+}
 
 export default function LearningAssistant({ role }: { role: "school_admin" | "teacher" | "student" }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -77,7 +134,7 @@ export default function LearningAssistant({ role }: { role: "school_admin" | "te
         borderRadius: 12, padding: 14, whiteSpace: "pre-wrap", fontSize: 13, lineHeight: 1.65,
       }}>
         <strong style={{ display: "block", fontSize: 10, color: "#66758c", marginBottom: 6 }}>{message.role === "user" ? "You" : "Darasani AI"}</strong>
-        {message.content}
+        {message.role === "assistant" ? <FormattedAnswer content={message.content} /> : message.content}
       </article>)}
       {busy ? <div style={{ color: "#66758c", fontSize: 12, padding: 8 }}>Darasani AI is preparing a response…</div> : null}
     </div>
