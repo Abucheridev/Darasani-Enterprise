@@ -11,7 +11,18 @@ import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
 
 export const dynamic = "force-dynamic";
-export default async function StudentWorkspacePage() {
+type StudentView = "overview" | "schedule" | "learning" | "notifications";
+
+export default async function StudentWorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const params = await searchParams;
+  const requestedView = params.view ?? "overview";
+  const validViews: StudentView[] = ["overview", "schedule", "learning", "notifications"];
+  const view: StudentView = validViews.includes(requestedView as StudentView) ? requestedView as StudentView : "overview";
+
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
   const db = getDb();
@@ -24,6 +35,61 @@ export default async function StudentWorkspacePage() {
     .leftJoin(schoolGradeLevels, eq(schoolGradeLevels.id, studentEnrollments.gradeLevelId))
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .where(and(eq(students.userId, session.user.id), eq(students.schoolId, membership.schoolId))).limit(1);
-  return <main className="workspace-page"><header className="workspace-header">
-        <WorkspaceNavigation role="student" /><a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a><div className="workspace-user"><span>{session.user.name}</span><SignOutButton /></div></header><section className="workspace-content"><div className="eyebrow">Student workspace</div><h1>Welcome, {learner?.name || session.user.name}</h1><p className="auth-muted">{membership.schoolName}</p><div className="workspace-status"><div><span>Student username</span><strong>{learner?.username || "Not assigned"}</strong></div><div><span>Admission number</span><strong>{learner?.admissionNumber || "Not available"}</strong></div><div><span>Grade & class</span><strong>{learner?.grade || "Not assigned"}{learner?.className ? " · " + learner.className : ""}{learner?.stream ? " · " + learner.stream : ""}</strong></div></div><div className="workspace-notice"><strong>Your school account is active</strong><p>Your school has linked this account to your learner record. Keep your username handy for future sign-ins. Published assignments and assessment results appear below when your teachers release them.</p></div><section id="schedule" style={{ marginTop: "28px" }}><div className="eyebrow">My learning schedule</div><h2>Weekly timetable</h2><TimetableManager /></section><section id="notifications" style={{ marginTop: "28px" }}><div className="eyebrow">School updates</div><h2>Communications & notifications</h2><CommunicationsCenter schoolName={membership.schoolName} /></section><div id="learning"><AssessmentProgress schoolIds={[membership.schoolId]} learners={learner ? [{ id: learner.id, name: learner.name, admissionNumber: learner.admissionNumber }] : []} canSubmit /></div></section></main>;
+
+  const learnerName = learner?.name || session.user.name;
+  return (
+    <main className="workspace-page">
+      <header className="workspace-header">
+        <WorkspaceNavigation role="student" currentView={view} />
+        <a className="auth-brand" href="/"><span className="brand-mark">D</span><span><strong>Darasani</strong><small>ENTERPRISE</small></span></a>
+        <div className="workspace-user"><span>{learnerName}</span><SignOutButton /></div>
+      </header>
+      <section className="workspace-content">
+        {view === "overview" ? (
+          <>
+            <div className="eyebrow">Student workspace</div>
+            <h1>Welcome, {learnerName}</h1>
+            <p className="auth-muted">{membership.schoolName}</p>
+            <div className="workspace-status">
+              <div><span>Student username</span><strong>{learner?.username || "Not assigned"}</strong></div>
+              <div><span>Admission number</span><strong>{learner?.admissionNumber || "Not available"}</strong></div>
+              <div><span>Grade & class</span><strong>{learner?.grade || "Not assigned"}{learner?.className ? " · " + learner.className : ""}{learner?.stream ? " · " + learner.stream : ""}</strong></div>
+            </div>
+            <div className="workspace-notice">
+              <strong>Your school account is active</strong>
+              <p>Keep your username handy for future sign-ins. Select a module from the Menu to view your timetable, assignments and results, or school notifications.</p>
+            </div>
+          </>
+        ) : null}
+
+        {view === "schedule" ? (
+          <>
+            <div className="eyebrow">My learning schedule</div>
+            <h1>Weekly timetable</h1>
+            <TimetableManager />
+          </>
+        ) : null}
+
+        {view === "learning" ? (
+          <>
+            <div className="eyebrow">My learning</div>
+            <h1>Assignments & results</h1>
+            <AssessmentProgress
+              schoolIds={[membership.schoolId]}
+              learners={learner ? [{ id: learner.id, name: learner.name, admissionNumber: learner.admissionNumber }] : []}
+              canSubmit
+            />
+          </>
+        ) : null}
+
+        {view === "notifications" ? (
+          <>
+            <div className="eyebrow">School updates</div>
+            <h1>Notifications</h1>
+            <CommunicationsCenter schoolName={membership.schoolName} />
+          </>
+        ) : null}
+      </section>
+    </main>
+  );
 }
