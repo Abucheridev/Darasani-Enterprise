@@ -16,3 +16,6 @@
 .workspace-menu-footer { margin-top:auto; padding:14px 7px 4px; border-top:1px solid var(--line); color:var(--muted); font-size:10px; line-height:1.6; }
 @keyframes workspace-drawer-in { from { transform:translateX(-12px); opacity:.8; } to { transform:translateX(0); opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .workspace-menu-drawer { animation:none; } }
+
+.workspace-menu-items a[aria-current="page"] { background:#eaf3ef; color:var(--brand); font-weight:800; }
+.workspace-menu-items a[aria-current="page"] .workspace-menu-chevron { color:var(--brand); }
