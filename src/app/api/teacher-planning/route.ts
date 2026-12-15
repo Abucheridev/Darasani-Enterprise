@@ -90,8 +90,10 @@ export async function GET() {
       : eq(teacherSchemesOfWork.schoolId, schoolId))
     .orderBy(desc(teacherSchemesOfWork.createdAt));
 
-  const weekRows = await db.select().from(teacherSchemeWeeks)
+  const allWeekRows = await db.select().from(teacherSchemeWeeks)
     .where(eq(teacherSchemeWeeks.schoolId, schoolId)).orderBy(asc(teacherSchemeWeeks.weekNumber));
+  const visibleSchemeIds = new Set(schemeRows.map(row => row.id));
+  const weekRows = allWeekRows.filter(row => visibleSchemeIds.has(row.schemeId));
   const lessonRows = await db.select({
     id: teacherLessonPlans.id, title: teacherLessonPlans.title, topic: teacherLessonPlans.topic,
     lessonDate: teacherLessonPlans.lessonDate, status: teacherLessonPlans.status,
