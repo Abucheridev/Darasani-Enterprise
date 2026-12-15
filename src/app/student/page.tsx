@@ -10,9 +10,10 @@ import AssessmentProgress from "@/components/assessment-progress";
 import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
 import CompetencyPortfolio from "@/components/competency-portfolio";
+import LearningAssistant from "@/components/learning-assistant";
 
 export const dynamic = "force-dynamic";
-type StudentView = "overview" | "schedule" | "learning" | "portfolio" | "notifications";
+type StudentView = "overview" | "schedule" | "learning" | "portfolio" | "notifications" | "assistant";
 
 export default async function StudentWorkspacePage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function StudentWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: StudentView[] = ["overview", "schedule", "learning", "portfolio", "notifications"];
+  const validViews: StudentView[] = ["overview", "schedule", "learning", "portfolio", "notifications", "assistant"];
   const view: StudentView = validViews.includes(requestedView as StudentView) ? requestedView as StudentView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -91,7 +92,7 @@ export default async function StudentWorkspacePage({
           </>
         ) : null}
 
-        {view === "notifications" ? (
+        {view === "assistant" ? (\n          <>\n            <div className="eyebrow">AI-powered learning support</div>\n            <h1>Darasani AI Learning Assistant</h1>\n            <LearningAssistant role="student" />\n          </>\n        ) : null}\n\n        {view === "notifications" ? (
           <>
             <div className="eyebrow">School updates</div>
             <h1>Notifications</h1>

@@ -15,10 +15,12 @@ import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
 import TeacherPlanning from "@/components/teacher-planning";
 import CompetencyPortfolio from "@/components/competency-portfolio";
+import AcademicReports from "@/components/academic-reports";
+import LearningAssistant from "@/components/learning-assistant";
 
 export const dynamic = "force-dynamic";
 
-type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "competencies" | "notifications";
+type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "competencies" | "notifications" | "reports" | "assistant";
 
 export default async function TeacherWorkspacePage({
   searchParams,
@@ -27,7 +29,7 @@ export default async function TeacherWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "competencies", "notifications"];
+  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "competencies", "notifications", "reports", "assistant"];
   const view: TeacherView = validViews.includes(requestedView as TeacherView) ? requestedView as TeacherView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -220,7 +222,7 @@ export default async function TeacherWorkspacePage({
           </>
         ) : null}
 
-        {view === "notifications" ? (
+        {view === "reports" ? (\n          <>\n            <div className="eyebrow">Academic performance</div>\n            <h1>My class academic reports</h1>\n            <p className="auth-muted">Performance reports are limited to your assigned classes.</p>\n            <AcademicReports />\n          </>\n        ) : null}\n\n        {view === "assistant" ? (\n          <>\n            <div className="eyebrow">AI-powered teaching support</div>\n            <h1>Darasani AI Learning Assistant</h1>\n            <LearningAssistant role="teacher" />\n          </>\n        ) : null}\n\n        {view === "notifications" ? (
           <>
             <div className="eyebrow">School updates</div>
             <h1>Notifications</h1>
