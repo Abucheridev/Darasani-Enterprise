@@ -12,6 +12,7 @@ import AttendanceRegister from "@/components/attendance-register";
 import AssessmentManager from "@/components/assessment-manager";
 import TimetableManager from "@/components/timetable-manager";
 import CommunicationsCenter from "@/components/communications-center";
+import TeacherPlanning from "@/components/teacher-planning";
 
 export const dynamic = "force-dynamic";
 
@@ -170,6 +171,12 @@ export default async function TeacherWorkspacePage() {
               <h2>Assignments, tests & results</h2>
               <p className="auth-muted">Create work for your allocated subjects, publish it to learners, and record marks and feedback.</p>
               <AssessmentManager schoolName={membership.schoolName} />
+            </section>
+            <section style={{ marginTop: "34px" }}>
+              <div className="eyebrow">Teacher preparation</div>
+              <h2>Schemes of work & lesson planning</h2>
+              <p className="auth-muted">Prepare term coverage, weekly learning activities, lesson outcomes and teaching reflections.</p>
+              <TeacherPlanning />
             </section>
           </>
         ) : null}
