@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
 type Allocation = { classId: string; className: string; stream: string | null; grade: string; academicYearId: string; academicYear: string; subjectId: string; subjectName: string };
 type Term = { id: string; name: string; sequence: number; academicYearId: string; academicYear: string };
@@ -9,9 +9,9 @@ type Week = { id: string; schemeId: string; weekNumber: number; startDate: strin
 type Lesson = { id: string; title: string; topic: string; lessonDate: string; status: "planned" | "taught" | "not_taught" | "draft"; specificLearningOutcomes: string | null; learningExperiences: string | null; resources: string | null; assessmentMethods: string | null; reflection: string | null; classId: string; subjectId: string; className: string; stream: string | null; grade: string; subjectName: string; teacherProfileId: string };
 type Data = { error?: string; allocations?: Allocation[]; terms?: Term[]; schemes?: Scheme[]; weeks?: Week[]; lessons?: Lesson[]; canManage?: boolean };
 
-const field: React.CSSProperties = { display: "grid", gap: 6, color: "#34445d", fontSize: 12, fontWeight: 700 };
-const input: React.CSSProperties = { width: "100%", minHeight: 42, padding: "10px 11px", border: "1px solid #dce4eb", borderRadius: 8, background: "#fff", color: "#172b4d", fontSize: 12 };
-const panel: React.CSSProperties = { display: "grid", gap: 13, padding: 20, background: "#fff", border: "1px solid #e7edf3", borderRadius: 12 };
+const field: CSSProperties = { display: "grid", gap: 6, color: "#34445d", fontSize: 12, fontWeight: 700 };
+const input: CSSProperties = { width: "100%", minHeight: 42, padding: "10px 11px", border: "1px solid #dce4eb", borderRadius: 8, background: "#fff", color: "#172b4d", fontSize: 12 };
+const panel: CSSProperties = { display: "grid", gap: 13, padding: 20, background: "#fff", border: "1px solid #e7edf3", borderRadius: 12 };
 
 export default function TeacherPlanning() {
   const [data, setData] = useState<Data>({});
@@ -145,7 +145,7 @@ export default function TeacherPlanning() {
             {(data.weeks || []).filter(w => w.schemeId === s.id).map(w => <div key={w.id} style={{ fontSize: 12, borderBottom: "1px solid #e7edf3", paddingBottom: 8 }}><b>Week {w.weekNumber}: {w.topic}</b>{w.subtopic ? " · " + w.subtopic : ""}<p style={{ margin: "4px 0", color: "#66758c" }}>{w.learningOutcomes || "Learning outcomes not added."}</p></div>)}
             <form onSubmit={addWeek} style={{ display: "grid", gap: 9 }}>
               <label style={field}>Week number<input style={input} type="number" min="1" max="60" value={weekNumber} onChange={e => setWeekNumber(e.target.value)} required /></label>
-              <label style={field}>Topic<input style={input} style2={undefined as never} value={weekTopic} onChange={e => setWeekTopic(e.target.value)} required maxLength={180} /></label>
+              <label style={field}>Topic<input style={input} value={weekTopic} onChange={e => setWeekTopic(e.target.value)} required maxLength={180} /></label>
               <label style={field}>Subtopic<input style={input} value={weekSubtopic} onChange={e => setWeekSubtopic(e.target.value)} maxLength={180} /></label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <label style={field}>Week starts<input style={input} type="date" value={weekStart} onChange={e => setWeekStart(e.target.value)} /></label>
