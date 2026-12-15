@@ -222,7 +222,24 @@ export default async function TeacherWorkspacePage({
           </>
         ) : null}
 
-        {view === "reports" ? (\n          <>\n            <div className="eyebrow">Academic performance</div>\n            <h1>My class academic reports</h1>\n            <p className="auth-muted">Performance reports are limited to your assigned classes.</p>\n            <AcademicReports />\n          </>\n        ) : null}\n\n        {view === "assistant" ? (\n          <>\n            <div className="eyebrow">AI-powered teaching support</div>\n            <h1>Darasani AI Learning Assistant</h1>\n            <LearningAssistant role="teacher" />\n          </>\n        ) : null}\n\n        {view === "notifications" ? (
+        {view === "reports" ? (
+          <>
+            <div className="eyebrow">Academic performance</div>
+            <h1>My class academic reports</h1>
+            <p className="auth-muted">Performance reports are limited to your assigned classes.</p>
+            <AcademicReports />
+          </>
+        ) : null}
+
+        {view === "assistant" ? (
+          <>
+            <div className="eyebrow">AI-powered teaching support</div>
+            <h1>Darasani AI Learning Assistant</h1>
+            <LearningAssistant role="teacher" />
+          </>
+        ) : null}
+
+        {view === "notifications" ? (
           <>
             <div className="eyebrow">School updates</div>
             <h1>Notifications</h1>
