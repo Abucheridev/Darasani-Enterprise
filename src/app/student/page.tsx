@@ -92,7 +92,15 @@ export default async function StudentWorkspacePage({
           </>
         ) : null}
 
-        {view === "assistant" ? (\n          <>\n            <div className="eyebrow">AI-powered learning support</div>\n            <h1>Darasani AI Learning Assistant</h1>\n            <LearningAssistant role="student" />\n          </>\n        ) : null}\n\n        {view === "notifications" ? (
+        {view === "assistant" ? (
+          <>
+            <div className="eyebrow">AI-powered learning support</div>
+            <h1>Darasani AI Learning Assistant</h1>
+            <LearningAssistant role="student" />
+          </>
+        ) : null}
+
+        {view === "notifications" ? (
           <>
             <div className="eyebrow">School updates</div>
             <h1>Notifications</h1>
