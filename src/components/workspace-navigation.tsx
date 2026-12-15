@@ -14,6 +14,7 @@ const menus: Record<Role, { title: string; items: MenuItem[] }> = {
       { key: "academics", label: "Academic administration", href: "/dashboard/academics", icon: "▦" },
       { key: "people", label: "People management", href: "/dashboard/people", icon: "♙" },
       { key: "curriculum", label: "Curriculum & subjects", href: "/dashboard/curriculum", icon: "▤" },
+      { key: "competencies", label: "CBE competency portfolios", href: "/dashboard/competencies", icon: "✧" },
       { key: "attendance", label: "Attendance", href: "/dashboard/attendance", icon: "✓" },
       { key: "timetable", label: "Timetable", href: "/dashboard/timetable", icon: "▦" },
       { key: "assessments", label: "Assessments & results", href: "/dashboard/assessments", icon: "▧" },
