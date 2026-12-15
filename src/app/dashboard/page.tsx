@@ -59,14 +59,6 @@ export default async function DashboardPage() {
           <div><span>School review</span><strong>{membership.schoolStatus === "pending" ? "Pending verification" : membership.schoolStatus}</strong></div>
         </div>
         <div className="admin-overview" id="overview">
-          <a className="admin-module-card" href="/dashboard/academics"><span className="module-icon">01</span><div><strong>Academic administration</strong><p>Academic years, terms, grades, classes and streams.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/people"><span className="module-icon">02</span><div><strong>People management</strong><p>Register learners, manage guardians and maintain teacher and staff records.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/attendance"><span className="module-icon">03</span><div><strong>Attendance management</strong><p>Take daily class registers and monitor learner attendance.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/curriculum"><span className="module-icon">04</span><div><strong>Curriculum &amp; subjects</strong><p>Configure grade learning areas and assign subjects to classes and teachers.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/timetable"><span className="module-icon">06</span><div><strong>Timetable & lessons</strong><p>Build weekly class schedules and check teacher, class and room conflicts.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/assessments"><span className="module-icon">05</span><div><strong>Assessments &amp; results</strong><p>Oversee assignments, tests, examinations and learner marks across the school.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/communications"><span className="module-icon">07</span><div><strong>Communications &amp; notifications</strong><p>Publish school announcements and track which recipients have read them.</p></div><span className="module-arrow">→</span></a>
-          <a className="admin-module-card" href="/dashboard/bulk-messaging"><span className="module-icon">08</span><div><strong>Bulk messaging</strong><p>Prepare targeted SMS campaigns and review recipient lists and campaign history.</p></div><span className="module-arrow">→</span></a>
           <div className="admin-stat-card"><span>Current academic year</span><strong>{currentYear?.name ?? "Not set up"}</strong><small>{yearRows.length} academic years configured</small></div>
           <div className="admin-stat-card"><span>Classes created</span><strong>{classRows.length}</strong><small>Across all academic years</small></div>
         </div>
