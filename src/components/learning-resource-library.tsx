@@ -6,7 +6,7 @@ type Role = "student" | "teacher";
 type Allocation = { classId: string; className: string; grade: string; subjectId: string; subject: string };
 type Resource = {
   id: string; title: string; description: string | null; type: string; content: string | null; url: string | null;
-  status: string; publishedAt: string | null; createdAt: string; className: string; grade: string; subject: string;
+  status: string; publishedAt: string | null; createdAt: string; className: string; grade: string; subjectId: string; subject: string;
 };
 const types = [{ value: "note", label: "Lesson notes" }, { value: "revision", label: "Revision material" }, { value: "document", label: "Document link" }, { value: "video", label: "Video lesson" }, { value: "link", label: "Useful link" }];
 
