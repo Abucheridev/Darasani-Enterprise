@@ -17,10 +17,11 @@ import TeacherPlanning from "@/components/teacher-planning";
 import CompetencyPortfolio from "@/components/competency-portfolio";
 import AcademicReports from "@/components/academic-reports";
 import LearningAssistant from "@/components/learning-assistant";
+import LearningResourceLibrary from "@/components/learning-resource-library";
 
 export const dynamic = "force-dynamic";
 
-type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "competencies" | "notifications" | "reports" | "assistant";
+type TeacherView = "overview" | "classes" | "schedule" | "attendance" | "assessments" | "planning" | "resources" | "competencies" | "notifications" | "reports" | "assistant";
 
 export default async function TeacherWorkspacePage({
   searchParams,
@@ -29,7 +30,7 @@ export default async function TeacherWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "competencies", "notifications", "reports", "assistant"];
+  const validViews: TeacherView[] = ["overview", "classes", "schedule", "attendance", "assessments", "planning", "resources", "competencies", "notifications", "reports", "assistant"];
   const view: TeacherView = validViews.includes(requestedView as TeacherView) ? requestedView as TeacherView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -211,6 +212,15 @@ export default async function TeacherWorkspacePage({
             <div className="eyebrow">Teacher preparation</div>
             <h1>Schemes of work & lesson planning</h1>
             {classGroups.length ? <TeacherPlanning /> : <div className="workspace-notice"><strong>No assigned classes</strong><p>Lesson planning will be available after your teaching allocations are set up.</p></div>}
+          </>
+        ) : null}
+
+        {view === "resources" ? (
+          <>
+            <div className="eyebrow">Teaching & learning materials</div>
+            <h1>Learning resources</h1>
+            <p className="auth-muted">Create notes and share revision materials or trusted learning links with your allocated classes.</p>
+            <LearningResourceLibrary role="teacher" />
           </>
         ) : null}
 
