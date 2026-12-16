@@ -64,7 +64,7 @@ export async function POST(request: Request) {
         accessibilitySupport: clean(input.accessibilitySupport, 4000), emergencyContactName: clean(input.emergencyContactName, 160),
         emergencyContactPhone: clean(input.emergencyContactPhone, 32),
       };
-      if (values.emergencyContactPhone && !/^[+0-9()\-\\s]{7,32}$/.test(values.emergencyContactPhone)) return NextResponse.json({ error: "Enter a valid emergency contact phone number." }, { status: 400 });
+      if (values.emergencyContactPhone && !/^[+0-9()\-\s]{7,32}$/.test(values.emergencyContactPhone)) return NextResponse.json({ error: "Enter a valid emergency contact phone number." }, { status: 400 });
       const [record] = await db.insert(learnerHealthProfiles).values({ schoolId: context.schoolId, studentId, createdBy: context.userId, ...values, updatedAt: new Date() })
         .onConflictDoUpdate({ target: [learnerHealthProfiles.schoolId, learnerHealthProfiles.studentId], set: { ...values, updatedAt: new Date() } })
         .returning({ id: learnerHealthProfiles.id });
