@@ -85,8 +85,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const ctx = await context();
   if ("error" in ctx) return ctx.error;
-  if (!ctx.teacherProfileId && ctx.membership.role !== "school_admin")
-    return NextResponse.json({ error: "Only teachers and school administrators can publish learning resources." }, { status: 403 });
+  if (!ctx.teacherProfileId)
+    return NextResponse.json({ error: "Only teachers with an active teaching allocation can publish learning resources." }, { status: 403 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
@@ -104,14 +104,14 @@ export async function POST(request: Request) {
   const db = getDb(), schoolId = ctx.membership.schoolId;
   const allocationFilters = [
     eq(classSubjects.schoolId, schoolId), eq(classSubjects.classId, classId), eq(classSubjects.subjectId, subjectId),
+    eq(classSubjects.teacherProfileId, ctx.teacherProfileId),
   ];
-  if (ctx.teacherProfileId) allocationFilters.push(eq(classSubjects.teacherProfileId, ctx.teacherProfileId));
   const [allocation] = await db.select({ classId: classes.id }).from(classSubjects)
     .innerJoin(classes, eq(classSubjects.classId, classes.id))
     .where(and(...allocationFilters)).limit(1);
   if (!allocation) return NextResponse.json({ error: "You can only add resources to classes and subjects assigned to your account." }, { status: 403 });
   const [created] = await db.insert(learningResources).values({
-    schoolId, classId, subjectId, teacherProfileId: ctx.teacherProfileId ?? (typeof body.teacherProfileId === "string" ? body.teacherProfileId : ""),
+    schoolId, classId, subjectId, teacherProfileId: ctx.teacherProfileId,
     title, description: description || null, resourceType: type, content: content || null,
     resourceUrl: url || null, publicationStatus: publish ? "published" : "draft",
     createdBy: ctx.userId, publishedAt: publish ? new Date() : null,
