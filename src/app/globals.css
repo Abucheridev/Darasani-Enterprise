@@ -641,3 +641,17 @@ a { color:inherit; text-decoration:none; }
 .learning-resource-draft { display:inline-block; margin-top:12px; padding:5px 8px; border-radius:6px; background:#fff7e6; color:#8a5a00; font-size:10px; font-weight:700; }
 .form-success { color:#067647; background:#ecfdf3; border:1px solid #abefc6; padding:10px 12px; border-radius:8px; font-size:12px; margin:0; }
 @media(max-width:680px) { .learning-resource-grid { grid-template-columns:1fr; }.learning-resource-filter { align-items:flex-start; flex-direction:column; } }
+
+
+.student-workspace-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:22px 0; }
+.student-workspace-shortcuts a { display:flex; flex-direction:column; gap:8px; min-height:112px; padding:17px; background:#fff; border:1px solid var(--line); border-radius:12px; transition:border-color .15s,transform .15s; }
+.student-workspace-shortcuts a:hover { border-color:#b7d8cc; transform:translateY(-1px); }
+.student-workspace-shortcuts strong { font-size:13px; }
+.student-workspace-shortcuts span { color:var(--muted); font-size:11px; line-height:1.6; }
+.student-attendance-summary { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px; margin:20px 0; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.student-attendance-summary h2 { margin:7px 0 5px; font-size:17px; }
+.student-attendance-counts { display:flex; flex-wrap:wrap; gap:15px; }
+.student-attendance-counts span { display:grid; gap:5px; color:var(--muted); font-size:10px; text-align:center; }
+.student-attendance-counts strong { color:var(--ink); font-size:20px; }
+@media(max-width:760px) { .student-workspace-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }.student-attendance-summary { align-items:flex-start; flex-direction:column; } }
+@media(max-width:430px) { .student-workspace-shortcuts { grid-template-columns:1fr; } }
