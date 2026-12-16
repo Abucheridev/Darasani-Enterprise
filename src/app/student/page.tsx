@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { schoolMemberships, schools, students, studentEnrollments, schoolGradeLevels, classes } from "@/lib/db/schema";
+import { schoolMemberships, schools, students, studentEnrollments, schoolGradeLevels, classes, studentAttendance } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 import WorkspaceNavigation from "@/components/workspace-navigation";
 import AssessmentProgress from "@/components/assessment-progress";
@@ -39,6 +39,14 @@ export default async function StudentWorkspacePage({
     .leftJoin(schoolGradeLevels, eq(schoolGradeLevels.id, studentEnrollments.gradeLevelId))
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .where(and(eq(students.userId, session.user.id), eq(students.schoolId, membership.schoolId))).limit(1);
+
+  const attendanceRows = learner ? await db.select({ status: studentAttendance.status, date: studentAttendance.attendanceDate })
+    .from(studentAttendance).where(and(eq(studentAttendance.schoolId, membership.schoolId), eq(studentAttendance.studentId, learner.id)))
+    .orderBy(desc(studentAttendance.attendanceDate)).limit(30) : [];
+  const attendanceCounts = attendanceRows.reduce((counts, row) => {
+    counts[row.status] = (counts[row.status] || 0) + 1;
+    return counts;
+  }, {} as Record<string, number>);
 
   const learnerName = learner?.name || session.user.name;
   return (
