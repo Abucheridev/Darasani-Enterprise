@@ -24,6 +24,7 @@ export default function LearnerHealthWelfare() {
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     if (!studentId) { setError("Select a learner first."); return; }
     setBusy(true); setError(""); setNotice("");
     const form = new FormData(event.currentTarget);
@@ -36,7 +37,7 @@ export default function LearnerHealthWelfare() {
       const response = await fetch("/api/health-welfare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not save record.");
-      event.currentTarget.reset();
+      formElement.reset();
       setNotice("Record saved.");
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save record."); }
