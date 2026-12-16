@@ -675,3 +675,53 @@ export const learnerSensitiveAccessLog = pgTable("learner_sensitive_access_log",
   reason: varchar("reason", { length: 240 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("learner_sensitive_access_log_school_date_idx").on(table.schoolId, table.createdAt)]);
+
+
+// School operations: physical assets, maintenance work and visitor register.
+export const schoolFacilities = pgTable("school_facilities", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  assetName: varchar("asset_name", { length: 180 }).notNull(),
+  assetTag: varchar("asset_tag", { length: 80 }),
+  category: varchar("category", { length: 60 }).notNull(),
+  location: varchar("location", { length: 160 }),
+  condition: varchar("condition", { length: 24 }).notNull().default("good"),
+  acquiredOn: date("acquired_on"),
+  notes: text("notes"),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("school_facilities_school_tag_uidx").on(table.schoolId, table.assetTag),
+  index("school_facilities_school_category_idx").on(table.schoolId, table.category),
+]);
+
+export const schoolMaintenanceRequests = pgTable("school_maintenance_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  facilityId: uuid("facility_id").references(() => schoolFacilities.id, { onDelete: "set null" }),
+  title: varchar("title", { length: 180 }).notNull(),
+  description: text("description").notNull(),
+  priority: varchar("priority", { length: 16 }).notNull().default("normal"),
+  status: varchar("status", { length: 20 }).notNull().default("open"),
+  reportedOn: date("reported_on").notNull().defaultNow(),
+  assignedTo: uuid("assigned_to").references(() => staffProfiles.id, { onDelete: "set null" }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("school_maintenance_school_status_idx").on(table.schoolId, table.status, table.priority)]);
+
+export const schoolVisitors = pgTable("school_visitors", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  visitorName: varchar("visitor_name", { length: 160 }).notNull(),
+  phone: varchar("phone", { length: 32 }),
+  organization: varchar("organization", { length: 160 }),
+  purpose: varchar("purpose", { length: 500 }).notNull(),
+  personVisited: varchar("person_visited", { length: 160 }),
+  checkInAt: timestamp("check_in_at", { withTimezone: true }).notNull().defaultNow(),
+  checkOutAt: timestamp("check_out_at", { withTimezone: true }),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("school_visitors_school_checkin_idx").on(table.schoolId, table.checkInAt)]);
