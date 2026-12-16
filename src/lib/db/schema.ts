@@ -610,3 +610,68 @@ export const teacherLessonPlans = pgTable("teacher_lesson_plans", {
   index("teacher_lessons_school_teacher_date_idx").on(table.schoolId, table.teacherProfileId, table.lessonDate),
   index("teacher_lessons_class_date_idx").on(table.classId, table.lessonDate),
 ]);
+
+ 
+// Confidential learner health and welfare records. Welfare notes remain separate.
+export const learnerHealthProfiles = pgTable("learner_health_profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  allergies: text("allergies"),
+  medicalConditions: text("medical_conditions"),
+  prescribedMedication: text("prescribed_medication"),
+  emergencyInstructions: text("emergency_instructions"),
+  accessibilitySupport: text("accessibility_support"),
+  emergencyContactName: varchar("emergency_contact_name", { length: 160 }),
+  emergencyContactPhone: varchar("emergency_contact_phone", { length: 32 }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("learner_health_profiles_school_student_uidx").on(table.schoolId, table.studentId),
+  index("learner_health_profiles_school_student_idx").on(table.schoolId, table.studentId),
+]);
+
+export const learnerHealthIncidents = pgTable("learner_health_incidents", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  incidentType: varchar("incident_type", { length: 32 }).notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  location: varchar("location", { length: 160 }),
+  description: text("description").notNull(),
+  actionTaken: text("action_taken").notNull(),
+  parentNotified: boolean("parent_notified").notNull().default(false),
+  referredForCare: boolean("referred_for_care").notNull().default(false),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("learner_health_incidents_school_student_date_idx").on(table.schoolId, table.studentId, table.occurredAt)]);
+
+export const learnerWelfareCases = pgTable("learner_welfare_cases", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  caseType: varchar("case_type", { length: 32 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("open"),
+  concernSummary: varchar("concern_summary", { length: 500 }).notNull(),
+  confidentialNotes: text("confidential_notes"),
+  followUpDue: date("follow_up_due"),
+  assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("learner_welfare_cases_school_status_idx").on(table.schoolId, table.status, table.followUpDue)]);
+
+export const learnerSensitiveAccessLog = pgTable("learner_sensitive_access_log", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schoolId: uuid("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  studentId: uuid("student_id").references(() => students.id, { onDelete: "set null" }),
+  recordType: varchar("record_type", { length: 32 }).notNull(),
+  recordId: uuid("record_id"),
+  action: varchar("action", { length: 24 }).notNull(),
+  reason: varchar("reason", { length: 240 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("learner_sensitive_access_log_school_date_idx").on(table.schoolId, table.createdAt)]);
