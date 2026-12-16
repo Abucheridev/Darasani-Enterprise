@@ -13,6 +13,7 @@ const menus: Record<Role, { title: string; items: MenuItem[] }> = {
       { key: "overview", label: "Overview", href: "/dashboard", icon: "⌂" },
       { key: "academics", label: "Academic administration", href: "/dashboard/academics", icon: "▦" },
       { key: "people", label: "People management", href: "/dashboard/people", icon: "♙" },
+      { key: "health-welfare", label: "Learner health & welfare", href: "/dashboard/health-welfare", icon: "♡" },
       { key: "curriculum", label: "Curriculum & subjects", href: "/dashboard/curriculum", icon: "▤" },
       { key: "competencies", label: "CBE competency portfolios", href: "/dashboard/competencies", icon: "✧" },
       { key: "reports", label: "Academic reports", href: "/dashboard/reports", icon: "▥" },
