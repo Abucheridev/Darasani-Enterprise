@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { schoolMemberships, schools, students, studentEnrollments, schoolGradeLevels, classes } from "@/lib/db/schema";
+import { schoolMemberships, schools, students, studentEnrollments, schoolGradeLevels, classes, studentAttendance } from "@/lib/db/schema";
 import SignOutButton from "@/components/sign-out-button";
 import WorkspaceNavigation from "@/components/workspace-navigation";
 import AssessmentProgress from "@/components/assessment-progress";
@@ -12,9 +12,10 @@ import CommunicationsCenter from "@/components/communications-center";
 import CompetencyPortfolio from "@/components/competency-portfolio";
 import LearningAssistant from "@/components/learning-assistant";
 import AcademicReports from "@/components/academic-reports";
+import LearningResourceLibrary from "@/components/learning-resource-library";
 
 export const dynamic = "force-dynamic";
-type StudentView = "overview" | "schedule" | "learning" | "portfolio" | "notifications" | "assistant" | "reports";
+type StudentView = "overview" | "schedule" | "learning" | "resources" | "portfolio" | "notifications" | "assistant" | "reports";
 
 export default async function StudentWorkspacePage({
   searchParams,
@@ -23,7 +24,7 @@ export default async function StudentWorkspacePage({
 }) {
   const params = await searchParams;
   const requestedView = params.view ?? "overview";
-  const validViews: StudentView[] = ["overview", "schedule", "learning", "portfolio", "notifications", "assistant", "reports"];
+  const validViews: StudentView[] = ["overview", "schedule", "learning", "resources", "portfolio", "notifications", "assistant", "reports"];
   const view: StudentView = validViews.includes(requestedView as StudentView) ? requestedView as StudentView : "overview";
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -38,6 +39,14 @@ export default async function StudentWorkspacePage({
     .leftJoin(schoolGradeLevels, eq(schoolGradeLevels.id, studentEnrollments.gradeLevelId))
     .leftJoin(classes, eq(classes.id, studentEnrollments.classId))
     .where(and(eq(students.userId, session.user.id), eq(students.schoolId, membership.schoolId))).limit(1);
+
+  const attendanceRows = learner ? await db.select({ status: studentAttendance.status, date: studentAttendance.attendanceDate })
+    .from(studentAttendance).where(and(eq(studentAttendance.schoolId, membership.schoolId), eq(studentAttendance.studentId, learner.id)))
+    .orderBy(desc(studentAttendance.attendanceDate)).limit(30) : [];
+  const attendanceCounts = attendanceRows.reduce((counts, row) => {
+    counts[row.status] = (counts[row.status] || 0) + 1;
+    return counts;
+  }, {} as Record<string, number>);
 
   const learnerName = learner?.name || session.user.name;
   return (
@@ -82,6 +91,14 @@ export default async function StudentWorkspacePage({
               learners={learner ? [{ id: learner.id, name: learner.name, admissionNumber: learner.admissionNumber }] : []}
               canSubmit
             />
+          </>
+        ) : null}
+
+        {view === "resources" ? (
+          <>
+            <div className="eyebrow">Subject learning materials</div>
+            <h1>Learning resources</h1>
+            <LearningResourceLibrary role="student" />
           </>
         ) : null}
 
